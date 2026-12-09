@@ -1,0 +1,351 @@
+import { describe, it, expect } from "vitest";
+import {
+  computeContextualRelevance,
+  computeSpamMultiplier,
+  getPublisherAuthority,
+  scoreNewsQuality,
+  scoreYoutubeQuality,
+  scoreDiscussionQuality,
+  computeCompositeHive,
+  buildHiveHistory,
+  computeHiveDelta7d,
+  computeHiveShares,
+  toPublicHiveResult,
+  type ParsedNewsItem,
+  type ParsedVideoItem,
+  type HiveScoreResult,
+} from "../../server/hive.server";
+
+const NOW = Date.parse("2026-12-08T12:00:00Z");
+const HOUR = 3600 * 1000;
+
+describe("Hive v2 quality-over-quantity scoring methodology", () => {
+  it("weights credible domain-agnostic Tier-1 publishers far higher than PR wires and unknown blogs", () => {
+    expect(getPublisherAuthority("https://www.reuters.com/tech")).toBe(1.55);
+    expect(getPublisherAuthority("https://www.variety.com/film")).toBe(1.55);
+    expect(getPublisherAuthority("https://www.espn.com/nba")).toBe(1.55);
+    expect(getPublisherAuthority("https://www.nature.com/articles")).toBe(1.55);
+    expect(getPublisherAuthority("https://www.prnewswire.com/news")).toBe(0.45);
+    expect(getPublisherAuthority("https://random-content-farm.biz")).toBe(0.75);
+
+    const tier1Items: ParsedNewsItem[] = [
+      {
+        title: "OpenAI announces new reasoning architecture for enterprise labs - Reuters",
+        sourceDomain: "https://www.reuters.com",
+        sourceName: "Reuters",
+        publishedAtMs: NOW - 3 * HOUR,
+      },
+      {
+        title: "OpenAI expands global compute partnership across Europe - Bloomberg",
+        sourceDomain: "https://www.bloomberg.com",
+        sourceName: "Bloomberg",
+        publishedAtMs: NOW - 6 * HOUR,
+      },
+      {
+        title: "Inside OpenAI product roadmap and safety evaluations - The Verge",
+        sourceDomain: "https://www.theverge.com",
+        sourceName: "The Verge",
+        publishedAtMs: NOW - 10 * HOUR,
+      },
+      {
+        title: "OpenAI enterprise revenue accelerates amid developer adoption - FT",
+        sourceDomain: "https://www.ft.com",
+        sourceName: "Financial Times",
+        publishedAtMs: NOW - 14 * HOUR,
+      },
+    ];
+
+    const prWireItems: ParsedNewsItem[] = [
+      {
+        title: "OpenAI announces new reasoning architecture for enterprise labs - PR Newswire",
+        sourceDomain: "https://www.prnewswire.com",
+        sourceName: "PR Newswire",
+        publishedAtMs: NOW - 3 * HOUR,
+      },
+      {
+        title: "OpenAI expands global compute partnership across Europe - GlobeNewswire",
+        sourceDomain: "https://www.globenewswire.com",
+        sourceName: "GlobeNewswire",
+        publishedAtMs: NOW - 6 * HOUR,
+      },
+      {
+        title: "Inside OpenAI product roadmap and safety evaluations - Accesswire",
+        sourceDomain: "https://www.accesswire.com",
+        sourceName: "Accesswire",
+        publishedAtMs: NOW - 10 * HOUR,
+      },
+      {
+        title: "OpenAI enterprise revenue accelerates amid developer adoption - Business Wire",
+        sourceDomain: "https://www.businesswire.com",
+        sourceName: "Business Wire",
+        publishedAtMs: NOW - 14 * HOUR,
+      },
+    ];
+
+    const credible = scoreNewsQuality(tier1Items, "OpenAI", NOW);
+    const prBlast = scoreNewsQuality(prWireItems, "OpenAI", NOW);
+
+    expect(credible.tier1Publishers).toBe(4);
+    expect(prBlast.tier1Publishers).toBe(0);
+    expect(credible.score).toBeGreaterThan(prBlast.score + 20);
+  });
+
+  it("suppresses syndicated duplicate headlines compared to distinct independent reporting", () => {
+    const domains = [
+      "https://reuters.com",
+      "https://yahoo.com",
+      "https://msn.com",
+      "https://blog1.example.com",
+      "https://blog2.example.com",
+      "https://blog3.example.com",
+      "https://blog4.example.com",
+      "https://blog5.example.com",
+    ];
+
+    const syndicated: ParsedNewsItem[] = domains.map((domain, idx) => ({
+      title: `SpaceX Starship completes orbital propellant transfer milestone in Texas test - Outlet ${idx}`,
+      sourceDomain: domain,
+      sourceName: `Outlet ${idx}`,
+      publishedAtMs: NOW - (idx + 1) * HOUR,
+    }));
+
+    const distinctAngles = [
+      "SpaceX Starship completes orbital propellant transfer milestone in Texas test",
+      "FAA reviews SpaceX Starship launch cadence for Florida pad expansion",
+      "NASA outlines lunar lander schedule following latest SpaceX Starship flight",
+      "SpaceX Starship heat shield redesign survives peak plasma reentry temperatures",
+      "Satellite operators sign new commercial payload agreements on SpaceX Starship",
+      "Telemetry data reveals SpaceX Starship Raptor engine efficiency gains",
+      "Aerospace analysts weigh SpaceX Starship cost per kilogram against rivals",
+      "Environmental assessment clears next SpaceX Starship booster catch window",
+    ];
+
+    const independent: ParsedNewsItem[] = domains.map((domain, idx) => ({
+      title: `${distinctAngles[idx]} - Outlet ${idx}`,
+      sourceDomain: domain,
+      sourceName: `Outlet ${idx}`,
+      publishedAtMs: NOW - (idx + 1) * HOUR,
+    }));
+
+    const dupResult = scoreNewsQuality(syndicated, "SpaceX Starship", NOW);
+    const uniqueResult = scoreNewsQuality(independent, "SpaceX Starship", NOW);
+
+    expect(dupResult.duplicatesFiltered).toBe(7);
+    expect(uniqueResult.duplicatesFiltered).toBe(0);
+    expect(uniqueResult.uniquePublishers).toBeGreaterThan(dupResult.uniquePublishers);
+    expect(uniqueResult.score).toBeGreaterThan(dupResult.score + 15);
+  });
+
+  it("applies diminishing returns to a single prolific outlet vs diverse independent voices", () => {
+    const distinctHeadlines = [
+      "Druski announces new comedy arena tour dates across North America",
+      "Druski debuts unscripted streaming special with guest comedians",
+      "How Druski built Coulda Been Records into a viral entertainment brand",
+      "Druski joins major sports broadcast halftime segment this weekend",
+      "Critics review Druski latest character sketches and improv format",
+      "Druski signs multi-year production partnership with Hollywood studio",
+    ];
+
+    const singleOutlet: ParsedNewsItem[] = distinctHeadlines.map((title, idx) => ({
+      title: `${title} - SpamDaily`,
+      sourceDomain: "https://spamdaily.example.com",
+      sourceName: "SpamDaily",
+      publishedAtMs: NOW - (idx + 2) * HOUR,
+    }));
+
+    const diverseOutlets: ParsedNewsItem[] = distinctHeadlines.map((title, idx) => ({
+      title: `${title} - Pub${idx}`,
+      sourceDomain: `https://outlet${idx}.example.com`,
+      sourceName: `Pub${idx}`,
+      publishedAtMs: NOW - (idx + 2) * HOUR,
+    }));
+
+    const single = scoreNewsQuality(singleOutlet, "Druski", NOW);
+    const diverse = scoreNewsQuality(diverseOutlets, "Druski", NOW);
+
+    expect(single.uniquePublishers).toBe(1);
+    expect(diverse.uniquePublishers).toBe(6);
+    expect(diverse.score).toBeGreaterThan(single.score + 12);
+  });
+
+  it("filters off-topic noise and penalizes clickbait/spam titles", () => {
+    expect(
+      computeContextualRelevance("SpaceX Starship booster catch analysis", "SpaceX Starship"),
+    ).toBe(1.0);
+    expect(
+      computeContextualRelevance("Best pasta recipes for autumn dinners", "SpaceX Starship"),
+    ).toBe(0.1);
+
+    expect(computeSpamMultiplier("Federal Reserve holds interest rates steady")).toBe(1.0);
+    expect(
+      computeSpamMultiplier("FREE GIVEAWAY 100X GUARANTEED PROFIT CLICK LINK IN BIO!!!"),
+    ).toBeLessThanOrEqual(0.35);
+  });
+
+  it("rewards verified creators, substantive long-form videos, and channel diversity over short-form spam", () => {
+    const qualityVideos: ParsedVideoItem[] = Array.from({ length: 6 }, (_, idx) => ({
+      title: `Deep dive breakdown of Bitcoin institutional flows part ${idx + 1}`,
+      channel: `Verified Analyst ${idx + 1}`,
+      verified: true,
+      views: 80000,
+      durationSeconds: 780, // 13 min substantive analysis
+      ageHours: 12,
+    }));
+
+    const shortSpamVideos: ParsedVideoItem[] = Array.from({ length: 6 }, (_, idx) => ({
+      title: `BITCOIN 100X GUARANTEED PROFIT MUST WATCH BEFORE DELETED!!! #${idx + 1}`,
+      channel: "ClipFarm99",
+      verified: false,
+      views: 80000, // Exact same raw view count!
+      durationSeconds: 32, // <60s short
+      ageHours: 12,
+    }));
+
+    const qualityScore = scoreYoutubeQuality(qualityVideos, "Bitcoin");
+    const spamScore = scoreYoutubeQuality(shortSpamVideos, "Bitcoin");
+
+    expect(qualityScore.weeklyViews).toBe(spamScore.weeklyViews);
+    expect(qualityScore.uniqueChannels).toBe(6);
+    expect(spamScore.uniqueChannels).toBe(0); // Spam filtered from valid unique channels
+    expect(qualityScore.score).toBeGreaterThan(spamScore.score + 30);
+  });
+
+  it("keeps analytical discussion non-penalizing for non-tech topics while boosting active tech waves", () => {
+    const emptyDiscussion = scoreDiscussionQuality([], "Druski");
+    expect(emptyDiscussion.score).toBeNull();
+
+    // Non-tech topic with discussion = null scores identically on universal pillars
+    const universalOnly = computeCompositeHive({
+      news: 82,
+      youtube: 88,
+      wikipedia: 76,
+      search: 70,
+      discussion: null,
+    });
+    expect(universalOnly).toBe(81);
+
+    // Active multi-author tech discussion activates cleanly
+    const activeDiscussion = scoreDiscussionQuality(
+      [
+        {
+          title: "OpenAI publishes new inference benchmark paper",
+          author: "alice",
+          points: 420,
+          comments: 190,
+        },
+        {
+          title: "OpenAI developer API pricing shifts analysis",
+          author: "bob",
+          points: 260,
+          comments: 115,
+        },
+        {
+          title: "Comparing OpenAI reasoning latency on production tasks",
+          author: "carol",
+          points: 185,
+          comments: 84,
+        },
+      ],
+      "OpenAI",
+    );
+    expect(activeDiscussion.score).not.toBeNull();
+    expect(activeDiscussion.score!).toBeGreaterThan(65);
+  });
+
+  it("computes accurate 7-day momentum delta and power-law relative Hive Share (%)", () => {
+    const history = [
+      { hive: 52 },
+      { hive: 54 },
+      { hive: 55 },
+      { hive: 58 },
+      { hive: 61 },
+      { hive: 64 },
+      { hive: 68 },
+      { hive: 71 },
+    ];
+    expect(computeHiveDelta7d(history)).toBe(19);
+
+    const shares = computeHiveShares({
+      a: { hive: 90 },
+      b: { hive: 70 },
+      c: { hive: 50 },
+      d: { hive: 30 },
+    });
+
+    const a = shares["a"]!;
+    const b = shares["b"]!;
+    const c = shares["c"]!;
+    const d = shares["d"]!;
+    expect(a.rank).toBe(1);
+    expect(b.rank).toBe(2);
+    expect(c.rank).toBe(3);
+    expect(d.rank).toBe(4);
+    expect(a.sharePct).toBeGreaterThan(b.sharePct);
+    expect(b.sharePct).toBeGreaterThan(c.sharePct);
+    expect(c.sharePct).toBeGreaterThan(d.sharePct);
+
+    const totalShare = Object.values(shares).reduce((sum, s) => sum + s.sharePct, 0);
+    expect(totalShare).toBeGreaterThan(99.5);
+    expect(totalShare).toBeLessThan(100.5);
+  });
+
+  it("does not invent artificial hockey-stick jumps on steady historical series when today has RSS news", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const nowMs = Date.now();
+    const steadySeries = Array.from({ length: 14 }, (_, idx) => {
+      const d = new Date(nowMs - (14 - idx) * 86400000).toISOString().slice(0, 10);
+      return { date: d, views: 10000 };
+    });
+    const yesterday = steadySeries[steadySeries.length - 1]!.date;
+    const hist = buildHiveHistory(80, steadySeries, {
+      [yesterday]: 20,
+      [today]: 24,
+    });
+    const delta7d = computeHiveDelta7d(hist);
+    expect(Math.abs(delta7d)).toBeLessThanOrEqual(4);
+    expect(hist[hist.length - 1]!.hive).toBe(80);
+  });
+
+  it("sanitizes public Hive API payloads so underlying data sources are never exposed", () => {
+    const detailed: HiveScoreResult = {
+      topic: "OpenAI",
+      hive: 88,
+      tier: "Surging",
+      delta7d: 9,
+      sharePct: 14.2,
+      rank: 1,
+      quality: { signalToNoise: 78, voiceBreadth: 84, duplicatesFiltered: 5 },
+      pillars: { news: 90, youtube: 86, wikipedia: 89, search: 84, discussion: 91 },
+      details: {
+        news24h: 22,
+        news7d: 85,
+        uniquePublishers: 40,
+        tier1Publishers: 9,
+        youtubeWeeklyViews: 4500000,
+        youtubeVideosFound: 15,
+        uniqueChannels: 12,
+        verifiedChannels: 7,
+        wikiDailyViews: 95000,
+        wikiVelocity7dPct: 14.2,
+        discussionStories: 12,
+        trendingMatch: true,
+      },
+      history: [{ date: "2026-12-08", hive: 88, wikiViews: 95000, newsCount: 18 }],
+      updatedAt: "2026-12-08T12:00:00Z",
+    };
+
+    const publicPayload = toPublicHiveResult(detailed);
+    const serialized = JSON.stringify(publicPayload).toLowerCase();
+
+    expect(publicPayload.hive).toBe(88);
+    expect(publicPayload.delta7d).toBe(9);
+    expect(publicPayload.sharePct).toBe(14.2);
+    expect(publicPayload.rank).toBe(1);
+    expect(publicPayload.history).toEqual([{ date: "2026-12-08", hive: 88 }]);
+    expect(serialized).not.toContain("wiki");
+    expect(serialized).not.toContain("youtube");
+    expect(serialized).not.toContain("news");
+    expect(serialized).not.toContain("google");
+    expect(serialized).not.toContain("pillars");
+  });
+});

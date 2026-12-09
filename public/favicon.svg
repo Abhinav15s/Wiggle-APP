@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Hard Shadow with Soft Rounded Edges -->
+  <rect x="7" y="7" width="52" height="52" rx="12" fill="#000000" />
+  <!-- Yellow Soft Squircle Container -->
+  <rect x="4" y="4" width="52" height="52" rx="12" fill="#FACC15" stroke="#000000" stroke-width="2.5" />
+  
+  <!-- 3 Bold Wiggle Waves (-12 deg tilt) -->
+  <g transform="translate(30, 30) rotate(-12) translate(-30, -30)">
+    <path d="M 11 17.5 C 18 11, 24 11, 30 17.5 C 36 24, 42 24, 49 17.5" fill="none" stroke="#000000" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M 11 30 C 18 23.5, 24 23.5, 30 30 C 36 36.5, 42 36.5, 49 30" fill="none" stroke="#000000" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M 11 42.5 C 18 36, 24 36, 30 42.5 C 36 49, 42 49, 49 42.5" fill="none" stroke="#000000" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

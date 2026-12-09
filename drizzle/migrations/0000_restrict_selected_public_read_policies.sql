@@ -1,0 +1,4 @@
+ALTER POLICY public_evidence ON public.signal_evidence TO anon, authenticated USING (EXISTS (SELECT 1 FROM public.signals AS parent_signal WHERE parent_signal.id = signal_evidence.signal_id AND parent_signal.status IN ('active', 'resolved')));
+ALTER POLICY public_snapshots ON public.signal_snapshots TO anon, authenticated USING (EXISTS (SELECT 1 FROM public.signals AS parent_signal WHERE parent_signal.id = signal_snapshots.signal_id AND parent_signal.status IN ('active', 'resolved')));
+ALTER POLICY public_questions ON public.forecasting_questions TO anon, authenticated USING (status IN ('open', 'closed', 'resolved') AND open_date <= now());
+ALTER POLICY public_news ON public.broadcast_feed TO anon, authenticated USING (published_at <= now());
