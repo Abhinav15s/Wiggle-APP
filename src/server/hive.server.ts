@@ -1383,3 +1383,49 @@ export async function getHiveBatch(
   }
   return results;
 }
+
+export async function persistHiveSnapshots(
+  results: Record<string, PublicHiveScoreResult>,
+): Promise<void> {
+  const dbUrl = typeof process !== "undefined" ? process.env?.["DATABASE_URL"] : undefined;
+  const entries = Object.entries(results);
+  if (!dbUrl || entries.length === 0) return;
+
+  try {
+    const { default: postgres } = await import("postgres");
+    const sql = postgres(dbUrl, { ssl: "require", max: 1, idle_timeout: 5 });
+    const snapshotDate = new Date().toISOString().slice(0, 10);
+    try {
+      for (const [topicId, item] of entries) {
+        await sql`
+          INSERT INTO public.hive_snapshots (
+            topic_id, snapshot_date, hive, tier, delta_7d, share_pct, rank, history, updated_at
+          )
+          VALUES (
+            ${topicId},
+            ${snapshotDate},
+            ${item.hive},
+            ${item.tier},
+            ${item.delta7d},
+            ${item.sharePct},
+            ${item.rank},
+            ${sql.json(item.history)},
+            now()
+          )
+          ON CONFLICT (topic_id, snapshot_date) DO UPDATE SET
+            hive = EXCLUDED.hive,
+            tier = EXCLUDED.tier,
+            delta_7d = EXCLUDED.delta_7d,
+            share_pct = EXCLUDED.share_pct,
+            rank = EXCLUDED.rank,
+            history = EXCLUDED.history,
+            updated_at = now()
+        `;
+      }
+    } finally {
+      await sql.end({ timeout: 2 });
+    }
+  } catch {
+    // Non-fatal: live scoring continues even if DB persistence is unavailable
+  }
+}

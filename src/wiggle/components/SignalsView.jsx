@@ -17,6 +17,12 @@ import {
   fetchSignalsLeaderboard,
 } from "../utils/signals/signalsService";
 import {
+  fetchAccountWatchlist,
+  syncAccountWatchlist,
+  saveAccountWatchlistItem,
+  deleteAccountWatchlistItem,
+} from "../utils/signals/quickCallService";
+import {
   hydrateSignalsWithHive,
   hydrateSignalsWithQuotes,
   mergeLiveSignalData,
@@ -72,11 +78,39 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
   const [claimDismissed, setClaimDismissed] = useState(false);
   const navScrollRef = useScrollFade();
   useEffect(() => {
+    let alive = true;
+    let guestIds = [];
     try {
       const saved = JSON.parse(localStorage.getItem("wr_signals_watchlist") || "[]");
-      if (Array.isArray(saved)) setWatchlist(saved);
+      if (Array.isArray(saved)) guestIds = saved;
     } catch {}
-  }, []);
+
+    if (!user?.id) {
+      setWatchlist(guestIds);
+      return () => {
+        alive = false;
+      };
+    }
+
+    (async () => {
+      try {
+        if (guestIds.length > 0) {
+          await syncAccountWatchlist(guestIds, user.id);
+          try {
+            localStorage.removeItem("wr_signals_watchlist");
+          } catch {}
+        }
+        const remote = await fetchAccountWatchlist(user.id);
+        if (alive) setWatchlist(remote);
+      } catch {
+        if (alive) setWatchlist(guestIds);
+      }
+    })();
+
+    return () => {
+      alive = false;
+    };
+  }, [user?.id]);
   useEffect(() => {
     let alive = true;
     const applyLiveFeeds = (baseSignals) => {
@@ -224,11 +258,19 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
     setCategory("all");
   }
   function toggleSave(id) {
-    setWatchlist((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-      localStorage.setItem("wr_signals_watchlist", JSON.stringify(next));
-      return next;
-    });
+    const removing = watchlist.includes(id);
+    const next = removing ? watchlist.filter((x) => x !== id) : [...watchlist, id];
+    setWatchlist(next);
+    if (user?.id) {
+      const op = removing
+        ? deleteAccountWatchlistItem(id, user.id)
+        : saveAccountWatchlistItem(id, user.id);
+      op.catch(() => {});
+    } else {
+      try {
+        localStorage.setItem("wr_signals_watchlist", JSON.stringify(next));
+      } catch {}
+    }
   }
   async function recordCall() {
     if (!user) {

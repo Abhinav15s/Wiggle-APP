@@ -26,11 +26,14 @@ export const Route = createFileRoute("/api/public/hive-index")({
           return Response.json({ results: {}, updatedAt: new Date().toISOString() });
         }
 
-        const { getHiveBatch, toPublicHiveResult } = await import("@/server/hive.server");
+        const { getHiveBatch, toPublicHiveResult, persistHiveSnapshots } = await import(
+          "@/server/hive.server"
+        );
         const rawResults = await getHiveBatch(entries);
         const results = Object.fromEntries(
           Object.entries(rawResults).map(([id, value]) => [id, toPublicHiveResult(value)]),
         );
+        void persistHiveSnapshots(results);
         return Response.json(
           { results, updatedAt: new Date().toISOString() },
           { headers: { "Cache-Control": "public, max-age=300" } },

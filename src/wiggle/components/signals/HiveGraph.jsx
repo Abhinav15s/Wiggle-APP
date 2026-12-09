@@ -32,7 +32,7 @@ function parseIsoDaySec(dateStr) {
   return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
 }
 
-function formatAxisTime(time) {
+export function formatAxisTime(time) {
   if (typeof time === "number") {
     const d = new Date(time * 1000);
     if (Number.isNaN(d.getTime())) return "";
@@ -175,6 +175,14 @@ function expandSubDailyHiveSeries(anchors, signalId) {
   return points;
 }
 
+export function buildNormalizedHivePoints(signal, sliceLen) {
+  const anchors = buildDailyAnchors(signal, sliceLen);
+  return {
+    anchors,
+    points: expandSubDailyHiveSeries(anchors, signal?.id),
+  };
+}
+
 export default function HiveGraph({ signal }) {
   const [range, setRange] = useState("30D");
   const [hoveredPoint, setHoveredPoint] = useState(null);
@@ -269,7 +277,7 @@ export default function HiveGraph({ signal }) {
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
         textColor: "#787c85",
-        fontFamily: '"Space Grotesk", ui-sans-serif, system-ui, sans-serif',
+        fontFamily: '"Inter", ui-sans-serif, system-ui, sans-serif',
         fontSize: 11,
         attributionLogo: false,
       },

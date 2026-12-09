@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import HivePeerGraph from "./HivePeerGraph";
 import {
   EntityBadge,
   HiveDeltaBadge,
   HiveSparkline,
   categoryNames,
+  evidencePercent,
   hiveScoreValue,
   signalCategory,
 } from "./SignalVisuals";
@@ -80,6 +82,7 @@ function buildTreemapRects(items, x = 0, y = 0, w = 100, h = 100, out = []) {
 export default function HiveShareBreakdown({ signals, onSelectCategory, onSelectSignal }) {
   const [selectedCat, setSelectedCat] = useState("all");
   const [moverMode, setMoverMode] = useState("gainers");
+  const [activeEntityId, setActiveEntityId] = useState(null);
 
   const { categories, treemapRects, mobileTiles, movers } = useMemo(() => {
     if (!Array.isArray(signals) || signals.length === 0) {
@@ -188,6 +191,154 @@ export default function HiveShareBreakdown({ signals, onSelectCategory, onSelect
 
   const toggleCategory = (catId) =>
     setSelectedCat((prev) => (prev === catId ? "all" : catId));
+
+  const activeSignal = activeEntityId
+    ? signals.find((s) => s.id === activeEntityId) || null
+    : null;
+
+  if (activeSignal) {
+    const activeName = activeSignal.entityName || activeSignal.observableTicker || activeSignal.title;
+    const activeCat = signalCategory(activeSignal);
+    const catSignals = signals
+      .filter((s) => signalCategory(s) === activeCat)
+      .map((s) => {
+        const hive = hiveScoreValue(s);
+        const weight =
+          typeof s.hiveSharePct === "number" && s.hiveSharePct > 0
+            ? s.hiveSharePct
+            : Math.pow(Math.max(1, hive) / 10, 2.4);
+        return { signal: s, hive, weight };
+      })
+      .sort((a, b) => b.weight - a.weight);
+
+    const catTotalWeight = catSignals.reduce((sum, x) => sum + x.weight, 0) || 1;
+    const activeIdx = Math.max(
+      0,
+      catSignals.findIndex((x) => x.signal.id === activeSignal.id),
+    );
+    const activeEntry = catSignals[activeIdx];
+    const catRank = activeIdx + 1;
+    const catSharePct = activeEntry
+      ? Math.round((activeEntry.weight / catTotalWeight) * 1000) / 10
+      : 100;
+    const topPeers = catSignals
+      .filter((x) => x.signal.id !== activeSignal.id)
+      .slice(0, 3)
+      .map((x) => x.signal);
+
+    const relatedSignals = signals.filter(
+      (s) =>
+        (s.entityName || s.observableTicker || "").toLowerCase() === activeName.toLowerCase() ||
+        s.id === activeSignal.id,
+    );
+
+    return (
+      <section
+        aria-label={`${activeName} Hive peer comparison`}
+        className="py-6 sm:py-8 max-w-[1040px] mx-auto space-y-6"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <Button
+            variant="ghost"
+            className="p-0 h-9 text-xs text-muted-foreground hover:text-foreground"
+            onClick={() => setActiveEntityId(null)}
+          >
+            <ArrowLeft className="size-4" />
+            Attention map
+          </Button>
+          <span className="text-xs font-mono text-muted-foreground">
+            #{catRank} in {categoryNames[activeCat]} · {catSharePct.toFixed(1)}% of category
+            {typeof activeSignal.hiveSharePct === "number"
+              ? ` (${activeSignal.hiveSharePct.toFixed(1)}% overall)`
+              : ""}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-4">
+          <EntityBadge signal={activeSignal} variant="hero" />
+          <div className="min-w-0">
+            <p className="forecast-eyebrow mb-1">
+              {categoryNames[activeCat]} / PEER COMPARISON
+            </p>
+            <h1 className="forecast-detail-heading">{activeName} vs. {categoryNames[activeCat]} peers</h1>
+          </div>
+        </div>
+
+        <HivePeerGraph
+          primarySignal={activeSignal}
+          peerSignals={topPeers}
+          categoryLabel={categoryNames[activeCat]}
+          catRank={catRank}
+          catSharePct={catSharePct}
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-4 border-t border-border/70">
+          <div>
+            <p className="forecast-eyebrow mb-3">{categoryNames[activeCat]} PEERS</p>
+            <div className="divide-y divide-border/50 rounded-lg border border-border bg-card/45 px-3">
+              {catSignals.map(({ signal: peer, hive, weight }, idx) => {
+                const peerShare = Math.round((weight / catTotalWeight) * 1000) / 10;
+                const isSelected = peer.id === activeSignal.id;
+                return (
+                  <button
+                    key={peer.id}
+                    type="button"
+                    onClick={() => setActiveEntityId(peer.id)}
+                    className={`w-full flex items-center justify-between gap-3 py-2.5 px-1.5 text-left transition-colors cursor-pointer ${
+                      isSelected ? "text-primary" : "hover:bg-muted/35"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-[11px] font-mono text-muted-foreground w-4 shrink-0">
+                        {idx + 1}
+                      </span>
+                      <EntityBadge signal={peer} className="size-4 text-[9px] shrink-0" />
+                      <span className="text-xs font-medium truncate">
+                        {peer.entityName || peer.observableTicker}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-3 text-xs font-mono shrink-0 tabular-nums">
+                      <span className="text-muted-foreground text-[11px]">
+                        {peerShare.toFixed(1)}%
+                      </span>
+                      <span className="text-signal-attention font-semibold w-6 text-right">
+                        {hive}
+                      </span>
+                      <span className="w-8 text-right">
+                        <HiveDeltaBadge delta={peer.hiveDelta7d} showZero />
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {relatedSignals.length > 0 && onSelectSignal && (
+            <div>
+              <p className="forecast-eyebrow mb-3">RELATED PREDICTIONS</p>
+              <div className="space-y-2">
+                {relatedSignals.map((rel) => (
+                  <button
+                    key={rel.id}
+                    type="button"
+                    onClick={() => onSelectSignal(rel)}
+                    className="w-full flex items-center justify-between gap-4 rounded-lg border border-border bg-card/55 px-4 py-3 text-left hover:border-primary/50 transition-colors cursor-pointer"
+                  >
+                    <span className="text-sm font-medium text-foreground">{rel.title}</span>
+                    <span className="inline-flex items-center gap-2 shrink-0 text-xs font-mono">
+                      <span className="text-signal-positive">{evidencePercent(rel)}% evidence</span>
+                      <ArrowUpRight className="size-3.5 text-muted-foreground" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
@@ -362,7 +513,7 @@ export default function HiveShareBreakdown({ signals, onSelectCategory, onSelect
                   >
                     <button
                       type="button"
-                      onClick={() => onSelectSignal?.(signal)}
+                      onClick={() => setActiveEntityId(signal.id)}
                       aria-label={`${name}: ${sharePct.toFixed(1)}% Hive share, ${hive}/100`}
                       className={`group relative w-full h-full rounded-md border p-2.5 text-left transition-colors cursor-pointer overflow-hidden flex flex-col justify-between ${toneClass}`}
                     >
@@ -429,7 +580,7 @@ export default function HiveShareBreakdown({ signals, onSelectCategory, onSelect
                 <button
                   key={signal.id}
                   type="button"
-                  onClick={() => onSelectSignal?.(signal)}
+                  onClick={() => setActiveEntityId(signal.id)}
                   className={`rounded-md border p-3 text-left flex flex-col justify-between gap-2.5 ${toneClass}`}
                 >
                   <div className="flex items-center justify-between gap-1.5 min-w-0">
@@ -499,7 +650,7 @@ export default function HiveShareBreakdown({ signals, onSelectCategory, onSelect
                 <button
                   key={signal.id}
                   type="button"
-                  onClick={() => onSelectSignal?.(signal)}
+                  onClick={() => setActiveEntityId(signal.id)}
                   className="w-full flex items-center justify-between gap-2 py-2.5 text-left hover:bg-muted/40 rounded px-1 -mx-1 transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2 min-w-0">
