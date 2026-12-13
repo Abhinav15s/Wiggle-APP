@@ -740,12 +740,9 @@ export type Database = {
       };
       signal_forecasts: {
         Row: {
-          call_direction: string | null;
+          call_direction: string;
           created_at: string;
           id: string;
-          p10: number;
-          p50: number;
-          p90: number;
           rationale: string | null;
           signal_id: string;
           updated_at: string;
@@ -753,24 +750,18 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          call_direction?: string | null;
+          call_direction?: string;
           created_at?: string;
           id?: string;
-          p10: number;
-          p50: number;
-          p90: number;
           rationale?: string | null;
           signal_id: string;
           updated_at?: string;
           user_id: string;
         };
         Update: {
-          call_direction?: string | null;
+          call_direction?: string;
           created_at?: string;
           id?: string;
-          p10?: number;
-          p50?: number;
-          p90?: number;
           rationale?: string | null;
           signal_id?: string;
           updated_at?: string;
@@ -1085,13 +1076,11 @@ export type Database = {
     Views: {
       signal_community_aggregates: {
         Row: {
-          community_p10: number | null;
-          community_p50: number | null;
-          community_p90: number | null;
           forecaster_count: number | null;
           last_forecast_at: string | null;
-          mean_p50: number | null;
+          no_count: number | null;
           signal_id: string | null;
+          yes_count: number | null;
         };
         ComputedFields: never;
         Relationships: [

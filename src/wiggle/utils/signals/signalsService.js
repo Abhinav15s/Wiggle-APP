@@ -65,9 +65,6 @@ export async function fetchObservableSignals(userId) {
       sourceClaim: row.source_claim || seed.sourceClaim,
       resolutionAuthority: row.resolution_authority || seed.resolutionAuthority,
       checkableMilestone: row.checkable_milestone || seed.checkableMilestone,
-      communityP10: agg?.community_p10,
-      communityP50: agg?.community_p50,
-      communityP90: agg?.community_p90,
       forecasterCount: Number(agg?.forecaster_count || 0),
       evidenceCount: evidence.length,
       topEvidence: evidence.length ? evidence.map(mapEvidence) : seed.topEvidence || [],
@@ -77,9 +74,7 @@ export async function fetchObservableSignals(userId) {
             id: fc.id,
             signalId: fc.signal_id,
             userId: fc.user_id,
-            p10: Number(fc.p10),
-            p50: Number(fc.p50),
-            p90: Number(fc.p90),
+            callDirection: fc.call_direction,
             rationale: fc.rationale,
             updatedAt: fc.updated_at,
           }
@@ -91,9 +86,8 @@ export async function fetchObservableSignals(userId) {
         { currentValue: Number(row.current_value), domain: row.domain, snapshots },
         agg
           ? {
-              p10: agg.community_p10,
-              p50: agg.community_p50,
-              p90: agg.community_p90,
+              yesCount: Number(agg.yes_count || 0),
+              noCount: Number(agg.no_count || 0),
               forecasterCount: Number(agg.forecaster_count),
             }
           : undefined,
@@ -121,29 +115,17 @@ function mapEvidence(row) {
     relevanceAvg: row.ratings_count >= 3 ? row.relevance_avg : undefined,
   };
 }
-export async function submitSignalForecast(
-  signalId,
-  p10,
-  p50,
-  p90,
-  rationale = "",
-  user,
-  callDirection,
-) {
+export async function submitSignalForecast(signalId, callDirection, rationale = "", user) {
   const reader = await requireReader();
-  if (![p10, p50, p90].every(Number.isFinite) || p10 > p50 || p50 > p90)
-    throw new Error("Your lower, target, and upper values must be in order.");
+  const normalized = callDirection || "YES";
   const { data, error } = await supabase
     .from("signal_forecasts")
     .upsert(
       {
         signal_id: signalId,
         user_id: reader.id,
-        p10,
-        p50,
-        p90,
+        call_direction: normalized,
         rationale: rationale?.trim() || "",
-        call_direction: callDirection || null,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "signal_id,user_id" },
@@ -156,44 +138,15 @@ export async function submitSignalForecast(
     signalId,
     userId: reader.id,
     userName: user?.name,
-    p10,
-    p50,
-    p90,
-    rationale,
-    callDirection,
+    callDirection: normalized,
+    rationale: rationale?.trim() || "",
     updatedAt: data.updated_at,
   };
   saveLocalSignalForecast(forecast);
   return forecast;
 }
 export async function submitQuickVote(signal, direction, user) {
-  const cur = signal.currentValue || 100;
-  const higher = direction === "YES" || direction === "HIGHER";
-  let p10, p50, p90;
-  if (signal.domain === "attention") {
-    p50 = higher
-      ? Math.min(100, Math.round((cur + Math.max(3, (100 - cur) * 0.15)) * 10) / 10)
-      : Math.max(0, Math.round((cur - Math.max(3, cur * 0.15)) * 10) / 10);
-    p10 = higher
-      ? Math.max(0, Math.round(cur * 0.98 * 10) / 10)
-      : Math.max(0, Math.round((cur - Math.max(6, cur * 0.35)) * 10) / 10);
-    p90 = higher
-      ? Math.min(100, Math.round((cur + Math.max(6, (100 - cur) * 0.35)) * 10) / 10)
-      : Math.min(100, Math.round(cur * 1.02 * 10) / 10);
-  } else {
-    p10 = Math.round(cur * (higher ? 0.98 : 0.8) * 100) / 100;
-    p50 = Math.round(cur * (higher ? 1.08 : 0.92) * 100) / 100;
-    p90 = Math.round(cur * (higher ? 1.2 : 1.02) * 100) / 100;
-  }
-  return submitSignalForecast(
-    signal.id,
-    p10,
-    p50,
-    p90,
-    `Quick Call: ${direction}`,
-    user,
-    direction,
-  );
+  return submitSignalForecast(signal.id, direction, `Quick Call: ${direction}`, user);
 }
 export async function rateSignalEvidence(evidenceId, verifiability, relevance, userStance) {
   const reader = await requireReader();

@@ -107,7 +107,7 @@ export function formatHorizonDays(days) {
   return `Closes in ${days} Days`;
 }
 /**
- * Humanize Brier / Pinball scoring into a clean calibration accuracy percentage.
+ * Humanize Brier scoring into a clean calibration accuracy percentage.
  * Lower Brier is better; 0.00 is 100% accuracy.
  */
 export function formatCalibrationAccuracy(brierScore) {
@@ -115,86 +115,6 @@ export function formatCalibrationAccuracy(brierScore) {
   const clamped = Math.max(0, Math.min(0.5, brierScore));
   const accuracy = Math.round((1 - (clamped / 0.5) * 0.25) * 100);
   return `${accuracy}% Calibration Accuracy`;
-}
-/**
- * Computes binary Yes/No probability odds for any observable market.
- * Evaluates the relation between communityP50 (consensus target) and currentValue (live spot).
- */
-export function calculateSignalOdds(signal) {
-  const cur = signal.currentValue || 1;
-  const p50 = signal.communityP50 ?? cur;
-  const deltaPct = ((p50 - cur) / cur) * 100;
-  // Base 50% + dynamic scaling from consensus delta (e.g. +5% -> 65% YES)
-  let yes = Math.round(50 + deltaPct * 3.0);
-  yes = Math.max(12, Math.min(88, yes));
-  const no = 100 - yes;
-  return {
-    yesOdds: yes,
-    noOdds: no,
-    isBullish: yes >= 50,
-  };
-}
-/**
- * Computes Epistemic Deliberation Engine probabilities:
- * 1. Raw Crowd Sentiment (unanchored mob vote volume)
- * 2. Epistemic Signal (evidence-weighted consensus anchored to verified primary sources)
- * 3. Hype Spread (Raw Crowd % - Epistemic %)
- */
-export function calculateEpistemicDualOdds(signal) {
-  const base = calculateSignalOdds(signal);
-  // If explicitly stored on signal, use it; otherwise compute realistic epistemic delta
-  let epistemicYes = signal.epistemicProbability ?? base.yesOdds;
-  let rawCrowdYes = signal.rawCrowdProbability;
-  if (rawCrowdYes == null) {
-    // Generate an authentic crowd hype divergence: crowd is often 12-24% more hyped/speculative
-    const hypeBias = epistemicYes >= 50 ? 16 : -16;
-    rawCrowdYes = Math.max(10, Math.min(92, epistemicYes + hypeBias));
-  }
-  // Adjust epistemic odds dynamically if topEvidence is provided
-  if (signal.topEvidence && signal.topEvidence.length > 0) {
-    let yesWeight = 0;
-    let noWeight = 0;
-    for (const ev of signal.topEvidence) {
-      const vScore = ev.verifiabilityAvg ?? 7;
-      const rScore = ev.relevanceAvg ?? 7;
-      const bScore = (ev.bridgingScore ?? 50) / 100;
-      // Bayesian epistemic multiplier: Verifiability (0.1-1.0) * Relevance (0.1-1.0) * (1 + BridgingBonus)
-      const weight = (vScore / 10) * (rScore / 10) * (1 + bScore);
-      if (ev.stance === "yes") {
-        yesWeight += weight;
-      } else if (ev.stance === "no") {
-        noWeight += weight;
-      } else {
-        yesWeight += weight * 0.5;
-        noWeight += weight * 0.5;
-      }
-    }
-    if (yesWeight + noWeight > 0) {
-      const evidenceProbability = Math.round((yesWeight / (yesWeight + noWeight)) * 100);
-      epistemicYes = Math.round(evidenceProbability * 0.65 + epistemicYes * 0.35);
-      epistemicYes = Math.max(8, Math.min(94, epistemicYes));
-    }
-  }
-  const epistemicNo = 100 - epistemicYes;
-  const rawCrowdNo = 100 - rawCrowdYes;
-  const hypeSpread = rawCrowdYes - epistemicYes;
-  let statusLabel = "Grounded Consensus";
-  if (hypeSpread >= 15) {
-    statusLabel = `Hype Spread: +${hypeSpread}% (Crowd Unanchored)`;
-  } else if (hypeSpread <= -15) {
-    statusLabel = `Panic Spread: ${hypeSpread}% (Data Outperforms Sentiment)`;
-  } else {
-    statusLabel = `Grounded Consensus (Δ ${Math.abs(hypeSpread)}%)`;
-  }
-  return {
-    epistemicYes,
-    epistemicNo,
-    rawCrowdYes,
-    rawCrowdNo,
-    hypeSpread,
-    isGrounded: Math.abs(hypeSpread) < 15,
-    statusLabel,
-  };
 }
 /**
  * Calculates empirical Brier Score across N predictions: (1/N) * sum((f_i - o_i)^2)
@@ -480,68 +400,6 @@ export function formatTemplatedClaim(signal) {
     authorityName: authority?.name || "Verified authority",
     authorityUrl: authority?.url,
     fullTemplatedStatement,
-  };
-}
-/**
- * Format crowd calibrated forecast as a probability interval (P10–P90).
- * Enforces zero-fabrication threshold: if forecasterCount < MIN_FORECASTER_THRESHOLD (5),
- * returns "Awaiting initial forecasts (x/5)" rather than publishing a volatile estimate.
- */
-export const MIN_FORECASTER_THRESHOLD = 5;
-export function formatCrowdForecastRange(signal, minThreshold = MIN_FORECASTER_THRESHOLD) {
-  const count = signal.forecasterCount || 0;
-  const isThresholdMet = count >= minThreshold;
-  if (!isThresholdMet) {
-    return {
-      isThresholdMet: false,
-      thresholdLabel: `Awaiting initial forecasts (${count}/${minThreshold})`,
-      probabilityRangeText: "—",
-      pointEstimateText: "—",
-      lowProb: 0,
-      highProb: 0,
-      medianProb: 0,
-    };
-  }
-  // Determine the baseline consensus probability (0-100%)
-  const probCandidate = signal.rawCrowdProbability ?? signal.epistemicProbability;
-  const fallbackProb =
-    probCandidate != null ? Math.round(probCandidate) : Math.round(signal.communityP50 ?? 50);
-  // Check if communityP10 and communityP90 are genuine probability percentages (0 to 100)
-  const isP10ValidProb =
-    signal.communityP10 != null && signal.communityP10 >= 0 && signal.communityP10 <= 100;
-  const isP90ValidProb =
-    signal.communityP90 != null && signal.communityP90 >= 0 && signal.communityP90 <= 100;
-  let lowProb;
-  let highProb;
-  let median;
-  if (
-    isP10ValidProb &&
-    isP90ValidProb &&
-    signal.communityP10 <= signal.communityP90 &&
-    // Guard against interest rate percentages (e.g. 4.25%) being confused with outcome probability (e.g. 71%)
-    Math.abs((signal.communityP10 + signal.communityP90) / 2 - fallbackProb) <= 30
-  ) {
-    lowProb = Math.round(signal.communityP10);
-    highProb = Math.round(signal.communityP90);
-    median = Math.round(
-      signal.communityP50 ?? signal.epistemicProbability ?? (lowProb + highProb) / 2,
-    );
-  } else {
-    // Calibrated probability interval around the consensus probability estimate
-    const p = Math.max(5, Math.min(95, fallbackProb));
-    const spread = 7;
-    lowProb = Math.max(2, p - spread);
-    highProb = Math.min(98, p + spread);
-    median = p;
-  }
-  return {
-    isThresholdMet: true,
-    thresholdLabel: `${count.toLocaleString()} forecasters`,
-    probabilityRangeText: `${lowProb}–${highProb}% chance`,
-    pointEstimateText: `${median}% chance`,
-    lowProb,
-    highProb,
-    medianProb: median,
   };
 }
 /**

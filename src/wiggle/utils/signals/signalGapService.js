@@ -71,7 +71,6 @@ export function computeSignalGap(signal, community, linkedArticle, domainCalibra
     !community ||
     !community.forecasterCount ||
     community.forecasterCount < 1 ||
-    community.p50 == null ||
     signal.currentValue == null ||
     signal.currentValue <= 0
   ) {
@@ -101,16 +100,16 @@ export function computeSignalGap(signal, community, linkedArticle, domainCalibra
   }
   const objectiveDirection =
     recentChangePct > 0.25 ? "up" : recentChangePct < -0.25 ? "down" : "flat";
-  // 3. Crowd Forecast: Delta, direction, and distribution confidence
-  const deltaFromCurrent = Number(
-    (((community.p50 - currentValue) / currentValue) * 100).toFixed(2),
-  );
-  const crowdDirection = deltaFromCurrent > 0.5 ? "up" : deltaFromCurrent < -0.5 ? "down" : "flat";
-  const p10 = community.p10 ?? community.p50;
-  const p90 = community.p90 ?? community.p50;
-  const spreadRatio = Math.abs(p90 - p10) / Math.max(Math.abs(currentValue), 1e-6);
-  // Tighter P90-P10 band indicates higher community consensus confidence
-  const confidence = Math.round(Math.max(0, Math.min(1, 1 - spreadRatio)) * 100);
+  // 3. Crowd Forecast: Directional consensus and agreement confidence
+  const yesCount = Number(community.yesCount ?? 0);
+  const noCount = Number(community.noCount ?? 0);
+  const totalVotes = Math.max(1, yesCount + noCount || community.forecasterCount);
+  const yesShare = yesCount + noCount > 0 ? yesCount / totalVotes : 0.5;
+  const crowdDirection = yesShare > 0.55 ? "up" : yesShare < 0.45 ? "down" : "flat";
+  const confidence =
+    community.confidence != null
+      ? Math.round(Math.max(0, Math.min(100, community.confidence)))
+      : Math.round(Math.abs(yesShare - 0.5) * 200);
   // 4. News Attention: Implied framing from linked article
   let newsDirection = "flat";
   let newsIntensity = 0;
@@ -151,8 +150,7 @@ export function computeSignalGap(signal, community, linkedArticle, domainCalibra
     },
     crowdForecast: {
       direction: crowdDirection,
-      p50: community.p50,
-      deltaFromCurrent,
+      yesSharePct: Math.round(yesShare * 100),
       confidence,
     },
     objectiveSignal: {

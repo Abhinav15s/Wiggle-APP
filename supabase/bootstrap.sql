@@ -148,10 +148,7 @@ CREATE TABLE IF NOT EXISTS public.signal_forecasts (
   id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
   signal_id text NOT NULL REFERENCES public.signals(id) ON DELETE CASCADE,
   user_id uuid NOT NULL,
-  p10 double precision NOT NULL,
-  p50 double precision NOT NULL,
-  p90 double precision NOT NULL,
-  call_direction text,
+  call_direction text NOT NULL DEFAULT 'YES',
   rationale text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -182,10 +179,8 @@ CREATE OR REPLACE FUNCTION public.signal_community_aggregates_rows()
 RETURNS TABLE(
   signal_id text,
   forecaster_count integer,
-  community_p10 double precision,
-  community_p50 double precision,
-  community_p90 double precision,
-  mean_p50 double precision,
+  yes_count integer,
+  no_count integer,
   last_forecast_at timestamptz
 )
 LANGUAGE sql
@@ -196,10 +191,8 @@ AS $$
   SELECT
     f.signal_id,
     count(*)::integer AS forecaster_count,
-    avg(f.p10) AS community_p10,
-    avg(f.p50) AS community_p50,
-    avg(f.p90) AS community_p90,
-    avg(f.p50) AS mean_p50,
+    count(*) FILTER (WHERE f.call_direction IN ('YES', 'HIGHER'))::integer AS yes_count,
+    count(*) FILTER (WHERE f.call_direction IN ('NO', 'LOWER'))::integer AS no_count,
     max(f.updated_at) AS last_forecast_at
   FROM public.signal_forecasts f
   JOIN public.signals s ON s.id = f.signal_id

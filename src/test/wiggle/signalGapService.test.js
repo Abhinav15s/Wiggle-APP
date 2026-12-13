@@ -45,7 +45,8 @@ describe("Signal Gap & Divergence Engine", () => {
       },
       {
         forecasterCount: 0,
-        p50: 105,
+        yesCount: 0,
+        noCount: 0,
       },
     );
     expect(gap).toBeUndefined();
@@ -59,9 +60,8 @@ describe("Signal Gap & Divergence Engine", () => {
       },
       {
         forecasterCount: 8,
-        p10: 95,
-        p50: 110,
-        p90: 125,
+        yesCount: 7,
+        noCount: 1,
       },
       {
         headline: "Market Analysts Expect Tech Valuations to Plunge",

@@ -121,9 +121,7 @@ export async function fetchObservableSignals(userId) {
             id: fc.id,
             signalId: fc.signal_id,
             userId: fc.user_id,
-            p10: Number(fc.p10),
-            p50: Number(fc.p50),
-            p90: Number(fc.p90),
+            callDirection: fc.call_direction,
             rationale: fc.rationale || "",
             createdAt: fc.created_at,
             updatedAt: fc.updated_at,
@@ -168,14 +166,10 @@ export async function fetchObservableSignals(userId) {
         const snapshots = (row.signal_snapshots || []).sort(
           (a, b) => new Date(a.captured_at).getTime() - new Date(b.captured_at).getTime(),
         );
-        // Populate community aggregate percentiles and forecaster count directly from signal_community_aggregates view
+        // Populate directional community aggregates and forecaster count from signal_community_aggregates view
         const forecasterCount = agg ? Number(agg.forecaster_count) || 0 : 0;
-        const communityP10 =
-          agg && agg.community_p10 != null ? Number(agg.community_p10) : undefined;
-        const communityP50 =
-          agg && agg.community_p50 != null ? Number(agg.community_p50) : undefined;
-        const communityP90 =
-          agg && agg.community_p90 != null ? Number(agg.community_p90) : undefined;
+        const yesCount = agg ? Number(agg.yes_count) || 0 : 0;
+        const noCount = agg ? Number(agg.no_count) || 0 : 0;
         const linkedArt = row.linked_article_id
           ? linkedArticlesMap[row.linked_article_id]
           : undefined;
@@ -191,9 +185,8 @@ export async function fetchObservableSignals(userId) {
           },
           agg
             ? {
-                p10: communityP10,
-                p50: communityP50,
-                p90: communityP90,
+                yesCount,
+                noCount,
                 forecasterCount,
               }
             : undefined,
@@ -255,9 +248,6 @@ export async function fetchObservableSignals(userId) {
           createdAt: row.created_at || curatedMatch?.createdAt,
           closesAt: curatedMatch?.closesAt || row.closes_at,
           resolvesAt: curatedMatch?.resolvesAt || row.resolves_at,
-          communityP10: communityP10 ?? curatedMatch?.communityP10,
-          communityP50: communityP50 ?? curatedMatch?.communityP50,
-          communityP90: communityP90 ?? curatedMatch?.communityP90,
           forecasterCount: Math.max(forecasterCount, curatedMatch?.forecasterCount || 0),
           evidenceCount:
             Math.max(
@@ -353,27 +343,17 @@ export async function fetchObservableSignals(userId) {
   }
 }
 /**
- * Submits or updates a user forecast for a specific signal
+ * Submits or updates a user directional forecast for a specific signal
  */
-export async function submitSignalForecast(
-  signalId,
-  p10,
-  p50,
-  p90,
-  rationale,
-  user,
-  callDirection,
-) {
+export async function submitSignalForecast(signalId, callDirection, rationale, user) {
+  const normalized = callDirection || "YES";
   const forecast = {
     signalId,
     userId: user?.id || "guest-" + Date.now(),
     userName: user?.name || "Anonymous Forecaster",
     userTier: "Analyst",
-    p10,
-    p50,
-    p90,
+    callDirection: normalized,
     rationale: rationale?.trim() || "",
-    callDirection,
     updatedAt: new Date().toISOString(),
   };
   // 1. Save locally for instant UI update
@@ -385,9 +365,7 @@ export async function submitSignalForecast(
         {
           signal_id: signalId,
           user_id: user.id,
-          p10,
-          p50,
-          p90,
+          call_direction: normalized,
           rationale: rationale?.trim() || "",
           updated_at: forecast.updatedAt,
         },
@@ -406,38 +384,13 @@ export async function submitSignalForecast(
 export async function submitQuickVote(signal, direction, user) {
   const cur = signal.currentValue || 100;
   const isHigher = direction === "YES" || direction === "HIGHER";
-  let p10;
-  let p50;
-  let p90;
-  if (signal.domain === "attention") {
-    // Attention Index is bounded 0 to 100
-    if (isHigher) {
-      p50 = Math.min(100, Math.round((cur + Math.max(3, (100 - cur) * 0.15)) * 10) / 10);
-      p10 = Math.max(0, Math.round(cur * 0.98 * 10) / 10);
-      p90 = Math.min(100, Math.round((cur + Math.max(6, (100 - cur) * 0.35)) * 10) / 10);
-    } else {
-      p50 = Math.max(0, Math.round((cur - Math.max(3, cur * 0.15)) * 10) / 10);
-      p10 = Math.max(0, Math.round((cur - Math.max(6, cur * 0.35)) * 10) / 10);
-      p90 = Math.min(100, Math.round(cur * 1.02 * 10) / 10);
-    }
-  } else {
-    if (isHigher) {
-      p50 = Math.round(cur * 1.08 * 100) / 100;
-      p10 = Math.round(cur * 0.98 * 100) / 100;
-      p90 = Math.round(cur * 1.2 * 100) / 100;
-    } else {
-      p50 = Math.round(cur * 0.92 * 100) / 100;
-      p10 = Math.round(cur * 0.8 * 100) / 100;
-      p90 = Math.round(cur * 1.02 * 100) / 100;
-    }
-  }
   const rationale =
     signal.domain === "attention"
       ? `Quick Call: ${isHigher ? "HIGHER (Above " + cur + ")" : "LOWER (Below " + cur + ")"}`
       : isHigher
-        ? "Quick Call: YES (Above)"
-        : "Quick Call: NO (Below)";
-  return submitSignalForecast(signal.id, p10, p50, p90, rationale, user, direction);
+        ? "Quick Call: YES"
+        : "Quick Call: NO";
+  return submitSignalForecast(signal.id, direction, rationale, user);
 }
 const LOCAL_EVIDENCE_VOTES_KEY = "wr_user_evidence_votes";
 const LOCAL_SUBMITTED_EVIDENCE_KEY = "wr_user_submitted_evidence";
@@ -943,7 +896,7 @@ export function getUserForecasterProfile(user) {
       signalId: f.signalId,
       signalTitle: "Market Claim Forecast",
       action: "forecast",
-      stance: f.p50 >= 50 ? "YES" : "NO",
+      stance: f.callDirection || "YES",
       timestamp: f.updatedAt || "Recent",
     })),
   };
