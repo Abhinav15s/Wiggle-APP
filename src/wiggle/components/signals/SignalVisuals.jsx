@@ -519,20 +519,21 @@ export function SaveSignal({ signal, saved, onSave, className = "" }) {
   );
 }
 export function EvidenceMeter({ signal }) {
+  const pct = evidencePercent(signal);
   return (
     <div>
       <div className="flex items-end justify-between gap-3">
         <span className="text-xs text-muted-foreground">Evidence support</span>
-        <strong className="font-display text-3xl text-signal-positive">
-          {evidencePercent(signal)}
-          <span className="text-base">%</span>
+        <strong className="font-display text-[28px] leading-none tracking-tight text-signal-positive tabular-nums">
+          {pct}
+          <span className="text-sm font-semibold ml-0.5">%</span>
         </strong>
       </div>
       <progress
         aria-label={`Evidence support for ${signal.title}`}
         max={100}
-        value={evidencePercent(signal)}
-        className="forecast-meter mt-3"
+        value={pct}
+        className="forecast-meter mt-2.5"
       />
     </div>
   );

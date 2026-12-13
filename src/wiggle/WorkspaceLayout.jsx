@@ -8,7 +8,7 @@ import { supabase } from "./supabaseClient";
 const AuthForms = React.lazy(() => import("./components/AuthForms"));
 const ProfileDialog = React.lazy(() => import("./components/ProfileDialog"));
 const LegalModal = React.lazy(() => import("./components/LegalModal"));
-const WorkspaceContext = createContext(null);
+const WorkspaceContext = createContext({});
 export function useWorkspace() {
   return useContext(WorkspaceContext);
 }
@@ -62,7 +62,7 @@ export default function WorkspaceLayout() {
           onProfileClick={() => setProfileOpen(true)}
         />
         <CookieBanner onOpenLegal={setLegalTab} />
-        <main className="signals-main flex-1 w-full min-w-0 px-4 lg:px-6 max-w-[1500px] mx-auto">
+        <main className="signals-main flex-1 w-full min-w-0 px-4 sm:px-7 lg:px-12 max-w-[1500px] mx-auto">
           <Outlet />
         </main>
         <SignalsFooter />

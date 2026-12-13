@@ -235,23 +235,36 @@ export default function HiveShareBreakdown({ signals, onSelectCategory, onSelect
     return (
       <section
         aria-label={`${activeName} Hive peer comparison`}
-        className="py-6 sm:py-8 max-w-[1040px] mx-auto space-y-6"
+        className="py-5 sm:py-7 space-y-6"
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Button
             variant="ghost"
-            className="p-0 h-9 text-xs text-muted-foreground hover:text-foreground"
+            className="px-2.5 -ml-2.5 h-8 text-xs text-muted-foreground hover:text-foreground"
             onClick={() => setActiveEntityId(null)}
           >
-            <ArrowLeft className="size-4" />
-            Attention map
+            <ArrowLeft className="size-3.5" />
+            Back to Attention map
           </Button>
-          <span className="text-xs font-mono text-muted-foreground">
-            #{catRank} in {categoryNames[activeCat]} · {catSharePct.toFixed(1)}% of category
-            {typeof activeSignal.hiveSharePct === "number"
-              ? ` (${activeSignal.hiveSharePct.toFixed(1)}% overall)`
-              : ""}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-mono text-muted-foreground tabular-nums">
+              #{catRank} in {categoryNames[activeCat]} · {catSharePct.toFixed(1)}% of category
+              {typeof activeSignal.hiveSharePct === "number"
+                ? ` (${activeSignal.hiveSharePct.toFixed(1)}% overall)`
+                : ""}
+            </span>
+            {onSelectSignal && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => onSelectSignal(activeSignal)}
+              >
+                Open prediction
+                <ArrowUpRight className="size-3.5" />
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-4">
@@ -343,20 +356,22 @@ export default function HiveShareBreakdown({ signals, onSelectCategory, onSelect
   return (
     <section
       aria-label="Category and narrative Hive share breakdown"
-      className="py-6 sm:py-8 max-w-[1200px] mx-auto space-y-8"
+      className="py-5 sm:py-7 space-y-7"
     >
-      <div>
-        <p className="forecast-eyebrow mb-2">ATTENTION MAP</p>
-        <h1 className="forecast-page-title">Narrative &amp; category share</h1>
-        <p className="text-xs sm:text-sm text-muted-foreground mt-2 max-w-2xl">
-          Relative Hive attention share across Politics, Culture, Economics, Tech &amp; AI, and
-          macro Crypto. Select a category to slice the treemap and movers below, or click any topic
-          to inspect its curve.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="forecast-eyebrow mb-1.5">ATTENTION MAP</p>
+          <h1 className="forecast-page-title">Narrative &amp; category share</h1>
+          <p className="text-xs sm:text-[13px] text-muted-foreground mt-2 max-w-2xl leading-relaxed">
+            Relative Hive attention share across Politics, Culture, Economics, Tech &amp; AI, and
+            macro Crypto. Select a category to slice the treemap and movers below, or click any
+            entity to compare it against category peers.
+          </p>
+        </div>
       </div>
 
       {/* 1. Category Share Overview */}
-      <div className="rounded-lg border border-border bg-card/55 p-4 sm:p-5 space-y-4">
+      <div className="rounded-[10px] border border-border/80 bg-card/50 p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-base font-semibold">Category share</h2>
           <span className="text-[11px] font-mono text-muted-foreground">
@@ -467,9 +482,24 @@ export default function HiveShareBreakdown({ signals, onSelectCategory, onSelect
             )}
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="text-[11px] font-mono text-muted-foreground hidden sm:inline">
-              Area = Hive share · color = 7D momentum
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
+            <span className="font-mono hidden sm:inline">Area = Hive share</span>
+            <span className="hidden sm:inline text-border" aria-hidden="true">
+              |
+            </span>
+            <span className="inline-flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-2 rounded-xs bg-signal-positive/75" aria-hidden="true" />
+                <span>Rising</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-2 rounded-xs bg-muted-foreground/45" aria-hidden="true" />
+                <span>Steady</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-2 rounded-xs bg-signal-negative/75" aria-hidden="true" />
+                <span>Cooling</span>
+              </span>
             </span>
             {selectedCat !== "all" && onSelectCategory && (
               <Button

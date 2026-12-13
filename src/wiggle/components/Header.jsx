@@ -16,14 +16,23 @@ function dispatchSignalsAction(detail) {
   window.dispatchEvent(new CustomEvent("wr-signals-action", { detail }));
 }
 
-function HeaderSearchInput({ value, onChange, className = "" }) {
+function HeaderSearchInput({ value, onChange, inputRef, showShortcut = false, className = "" }) {
   return (
     <div className={`relative ${className}`}>
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+      <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
       <input
+        ref={inputRef}
+        type="search"
+        enterKeyHint="search"
         aria-label="Search signals"
-        placeholder="Find a signal…"
+        placeholder="Search topics, entities, or questions…"
         value={value}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            if (value) onChange?.("");
+            else e.currentTarget.blur();
+          }
+        }}
         onChange={(e) => {
           onChange?.(e.target.value);
           if (typeof window !== "undefined") {
@@ -35,17 +44,26 @@ function HeaderSearchInput({ value, onChange, className = "" }) {
             }
           }
         }}
-        className="h-9 sm:h-9 w-full bg-card border border-border rounded-md pl-9 pr-8 text-sm sm:text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
+        className="h-9 w-full bg-card/85 border border-border rounded-md pl-9 pr-9 text-sm sm:text-xs text-foreground placeholder:text-muted-foreground/80 focus:outline-none focus:bg-card focus:border-primary transition-colors [&::-webkit-search-cancel-button]:hidden"
       />
-      {value && (
+      {value ? (
         <button
           type="button"
           aria-label="Clear search"
           onClick={() => onChange?.("")}
-          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-muted-foreground hover:text-foreground cursor-pointer"
         >
           <X className="size-3.5" />
         </button>
+      ) : (
+        showShortcut && (
+          <kbd
+            aria-hidden="true"
+            className="hidden lg:inline-flex items-center justify-center absolute right-2.5 top-1/2 -translate-y-1/2 h-5 min-w-5 px-1.5 rounded border border-border/80 bg-background/70 font-mono text-[10px] text-muted-foreground pointer-events-none select-none"
+          >
+            /
+          </kbd>
+        )
       )}
     </div>
   );
@@ -59,9 +77,32 @@ export default function Header({
   onSignupClick,
   onProfileClick,
 }) {
+  const desktopSearchRef = React.useRef(null);
+
+  React.useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = document.activeElement?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        document.activeElement?.isContentEditable
+      ) {
+        return;
+      }
+      if (desktopSearchRef.current && desktopSearchRef.current.offsetParent !== null) {
+        e.preventDefault();
+        desktopSearchRef.current.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   return (
-    <header className="signals-experience site-header border-b border-border">
-      <div className="site-header-inner max-w-[1500px] mx-auto flex items-center justify-between gap-2 sm:gap-5 px-4 sm:px-7 lg:px-12 py-2.5 sm:py-3.5">
+    <header className="signals-experience site-header border-b border-border bg-background/95 backdrop-blur-sm sticky top-0 z-40">
+      <div className="site-header-inner max-w-[1500px] mx-auto flex items-center justify-between gap-2 sm:gap-5 px-4 sm:px-7 lg:px-12 py-2.5 sm:py-3">
         <Link
           to="/"
           aria-label="Wiggle Room home"
@@ -69,15 +110,17 @@ export default function Header({
             onSearchChange?.("");
             dispatchSignalsAction({ type: "view", view: "discover" });
           }}
-          className="site-header-brand flex items-center gap-1.5 sm:gap-2 min-w-0 min-h-10 shrink-0"
+          className="site-header-brand flex items-center gap-2 min-w-0 min-h-10 shrink-0 group"
         >
-          <WREmblem className="h-7 w-7 sm:h-8 sm:w-8 shrink-0" />
-          <span className="font-display text-base sm:text-xl font-semibold text-foreground truncate">
+          <WREmblem className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 transition-transform duration-200 group-hover:scale-[1.03]" />
+          <span className="font-display text-base sm:text-xl font-semibold tracking-tight text-foreground truncate">
             Wiggle Room
           </span>
         </Link>
 
         <HeaderSearchInput
+          inputRef={desktopSearchRef}
+          showShortcut
           value={searchQuery}
           onChange={onSearchChange}
           className="hidden md:block flex-1 max-w-sm lg:max-w-md"
@@ -122,7 +165,7 @@ export default function Header({
                 Log in
               </Button>
               <Button className="h-9 text-xs px-2.5 sm:px-4" onClick={onSignupClick}>
-                Get started
+                Create account
                 <ArrowRight className="hidden min-[400px]:inline size-3.5" />
               </Button>
             </>

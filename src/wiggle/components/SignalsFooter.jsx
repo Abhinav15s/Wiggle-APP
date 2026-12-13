@@ -3,6 +3,7 @@ import {
   Accessibility,
   Activity,
   ArrowUp,
+  BarChart3,
   Bookmark,
   Compass,
   FileText,
@@ -18,6 +19,7 @@ import WREmblem from "./WREmblem";
 
 const VIEWS = [
   { id: "discover", label: "Discover", icon: Compass },
+  { id: "attention", label: "Attention map", icon: BarChart3 },
   { id: "watchlist", label: "Watchlist", icon: Bookmark },
   { id: "record", label: "Track record", icon: Target },
 ];

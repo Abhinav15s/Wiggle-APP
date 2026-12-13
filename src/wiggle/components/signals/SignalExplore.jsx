@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowRight, ArrowUpRight, Search, Bookmark, Target } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Search, Bookmark, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   SignalPicture,
@@ -16,7 +16,6 @@ import {
   HiveDeltaBadge,
   HiveSparkline,
 } from "./SignalVisuals";
-import QuickCall from "./QuickCall";
 
 export default function SignalExplore({
   signals,
@@ -26,12 +25,13 @@ export default function SignalExplore({
   setQuery,
   category,
   setCategory,
+  sort = "featured",
+  setSort,
   view,
   onChoose,
   onSave,
   user,
   onView,
-  preview,
   quick,
 }) {
   const featured = filtered.slice(0, 3);
@@ -75,10 +75,20 @@ export default function SignalExplore({
     : 0;
 
   function firstCall() {
+    const firstOpen =
+      filtered.find(
+        (s) =>
+          s.status !== "resolved" &&
+          s.status !== "closed" &&
+          (!s.closesAt || new Date(s.closesAt) >= new Date()),
+      ) ||
+      filtered[0] ||
+      signals[0];
+    if (firstOpen) {
+      onChoose(firstOpen);
+      return;
+    }
     featuredRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    featuredRef.current
-      ?.querySelector(".quick-call-actions button")
-      ?.focus({ preventScroll: true });
   }
 
   function clearFilters() {
@@ -92,25 +102,73 @@ export default function SignalExplore({
         <section className="min-w-0">
           {(featured.length > 0 || isEmptyWatchlist) && (
             <>
-              <div className="flex items-center justify-between gap-4 mb-4">
-                <h2 className="font-display text-lg font-semibold">
-                  {isWatchlist
-                    ? "Saved predictions"
-                    : hasActiveFilter
-                      ? "Matching predictions"
-                      : "On the radar"}
-                </h2>
-                <span className="text-[11px] text-muted-foreground">
+              <div className="flex items-center justify-between gap-4 mb-1.5">
+                <div className="flex items-baseline gap-3 min-w-0">
+                  <h2 className="font-display text-lg font-semibold tracking-tight">
+                    {isWatchlist
+                      ? "Saved predictions"
+                      : hasActiveFilter
+                        ? "Matching predictions"
+                        : "On the radar"}
+                  </h2>
+                  {hasActiveFilter && (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="text-xs text-muted-foreground hover:text-primary underline underline-offset-4 transition-colors cursor-pointer"
+                    >
+                      Reset filter
+                    </button>
+                  )}
+                </div>
+                <span className="text-[11px] font-mono text-muted-foreground tabular-nums shrink-0">
                   {hasActiveFilter || isWatchlist
                     ? pluralize(filtered.length, "signal")
                     : `${featured.length} featured`}
                 </span>
+              </div>
+              <div
+                aria-label="How to read the scores"
+                className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-0.5 pb-3.5"
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full bg-signal-positive shrink-0"
+                  />
+                  <span className="text-xs font-semibold text-signal-positive">
+                    Evidence support
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    How strongly verified sources support the outcome
+                  </span>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="hidden sm:block h-3.5 w-px bg-border shrink-0"
+                />
+                <div className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full bg-signal-attention shrink-0"
+                  />
+                  <span className="text-xs font-semibold text-signal-attention">
+                    Hive attention
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    How much traction the topic has online
+                  </span>
+                </div>
               </div>
               {featured.length ? (
                 <div ref={featuredRef} className="forecast-feature-grid">
                   {featured.map((s) => {
                     const hive = hiveScoreValue(s);
                     const tier = s.hiveTier || hiveTierLabel(hive);
+                    const isClosed =
+                      s.status === "resolved" ||
+                      s.status === "closed" ||
+                      (s.closesAt && new Date(s.closesAt) < new Date());
                     return (
                       <article key={s.id} className="forecast-feature group">
                         <div className="forecast-feature-image">
@@ -126,7 +184,9 @@ export default function SignalExplore({
                           <div className="flex justify-between items-center gap-2 mb-1.5">
                             <span className="inline-flex items-center gap-2 text-xs text-muted-foreground min-w-0">
                               <EntityBadge signal={s} />
-                              <span className="truncate">{s.entityName || s.observableTicker}</span>
+                              <span className="truncate font-medium text-foreground/85">
+                                {s.entityName || s.observableTicker}
+                              </span>
                             </span>
                             <SaveSignal
                               signal={s}
@@ -144,42 +204,33 @@ export default function SignalExplore({
                           </Button>
                           <div className="mt-auto pt-3.5">
                             <EvidenceMeter signal={s} />
-                            <div className="flex items-center justify-between gap-2 mt-3 text-[10px] text-muted-foreground">
+                            <div className="flex items-center justify-between gap-2 mt-3 text-[11px] text-muted-foreground tabular-nums">
                               <span>
                                 {pluralize((s.topEvidence || []).length, "evidence source")}
                               </span>
-                              <span>{closingDate(s)}</span>
-                            </div>
-                            <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-border/60 text-xs">
-                              <span className="text-muted-foreground whitespace-nowrap shrink-0">
-                                Hive index
+                              <span>
+                                {s.closesAt
+                                  ? `${isClosed ? "Closed" : "Closes"} ${closingDate(s)}`
+                                  : "Open horizon"}
                               </span>
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <HiveSparkline signal={s} className="w-9 h-3.5 hidden xl:block" />
-                                <span className="font-mono text-[11px] text-signal-attention whitespace-nowrap">
-                                  {hive}/100 · {tier}
-                                </span>
-                                <HiveDeltaBadge delta={s.hiveDelta7d} />
-                              </div>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 mt-2.5 pt-2.5 border-t border-border/60 text-xs">
+                              <span className="text-muted-foreground whitespace-nowrap shrink-0">
+                                Hive attention
+                              </span>
+                              <span className="font-mono text-[11.5px] font-medium text-signal-attention whitespace-nowrap tabular-nums">
+                                {hive}/100 · {tier}
+                              </span>
                             </div>
                           </div>
-                          <QuickCall
-                            signal={s}
-                            call={quick.calls.find((c) => c.signalId === s.id)}
-                            totals={quick.totals?.[s.id]}
-                            onPick={quick.pick}
-                            busy={quick.busyId !== null}
-                            ready={quick.ready}
-                            preview={preview}
-                          />
                         </div>
                         <Button
                           variant="ghost"
                           className="forecast-feature-footer"
                           onClick={() => onChoose(s)}
                         >
-                          Inspect prediction
-                          <ArrowUpRight className="size-4" />
+                          <span>{isClosed ? "Review closed prediction" : "Open prediction"}</span>
+                          <ArrowUpRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                         </Button>
                       </article>
                     );
@@ -212,42 +263,84 @@ export default function SignalExplore({
             <>
               <div className={`forecast-browse-heading ${featured.length === 0 ? "mt-0" : ""}`}>
                 <div className="flex items-baseline gap-3">
-                  <h2 className="font-display text-lg font-semibold">
+                  <h2 className="font-display text-lg font-semibold tracking-tight">
                     {isWatchlist ? "All saved signals" : "Explore the questions"}
                   </h2>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
                     {pluralize(filtered.length, "signal")}
                   </span>
                 </div>
               </div>
               {filtered.length > 0 ? (
                 <>
-                  <div className="forecast-list-head text-[10px] text-muted-foreground">
+                  <div className="forecast-list-head text-[11px] font-medium text-muted-foreground">
                     <span>Prediction</span>
-                    <span>Evidence</span>
-                    <span className="hidden sm:block">Hive</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSort?.(sort === "evidence" ? "featured" : "evidence")
+                      }
+                      className={`inline-flex items-center justify-end gap-1 text-right whitespace-nowrap transition-colors cursor-pointer ${
+                        sort === "evidence"
+                          ? "text-signal-positive font-semibold"
+                          : "hover:text-foreground"
+                      }`}
+                      title="Sort by Evidence support"
+                    >
+                      <span>Evidence support</span>
+                      {sort === "evidence" && <ArrowDown className="size-3 shrink-0" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSort?.(sort === "hive" ? "featured" : "hive")}
+                      className={`hidden sm:inline-flex items-center justify-end gap-1 text-right whitespace-nowrap transition-colors cursor-pointer ${
+                        sort === "hive"
+                          ? "text-signal-attention font-semibold"
+                          : "hover:text-foreground"
+                      }`}
+                      title="Sort by Hive attention"
+                    >
+                      <span>Hive attention</span>
+                      {sort === "hive" && <ArrowDown className="size-3 shrink-0" />}
+                    </button>
                     <span />
                   </div>
                   {filtered.map((s) => {
                     const hive = hiveScoreValue(s);
+                    const ev = evidencePercent(s);
+                    const isClosed =
+                      s.status === "resolved" ||
+                      s.status === "closed" ||
+                      (s.closesAt && new Date(s.closesAt) < new Date());
                     return (
-                      <article className="forecast-list-row" key={s.id}>
+                      <article className="forecast-list-row group" key={s.id}>
                         <Button
                           variant="ghost"
-                          className="h-auto p-0 justify-start gap-3 whitespace-normal text-left hover:bg-transparent min-w-0"
+                          className="h-auto p-0 justify-start gap-3.5 whitespace-normal text-left hover:bg-transparent min-w-0"
                           onClick={() => onChoose(s)}
                         >
-                          <SignalPicture signal={s} className="size-11 rounded shrink-0" />
+                          <SignalPicture
+                            signal={s}
+                            className="size-11 rounded-md shrink-0 border border-border/50"
+                          />
                           <span className="min-w-0">
-                            <span className="block text-sm font-medium leading-relaxed">
+                            <span className="block text-[14.5px] font-medium leading-snug text-foreground group-hover:text-primary transition-colors">
                               {s.title}
                             </span>
-                            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground mt-1">
-                              <span className="inline-flex items-center gap-1.5">
+                            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground mt-1 tabular-nums">
+                              <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
                                 <EntityBadge signal={s} className="size-4 text-[9px]" />
                                 <span>{s.entityName || categoryNames[signalCategory(s)]}</span>
                               </span>
-                              <span>· {closingDate(s)}</span>
+                              <span className="text-muted-foreground/80">
+                                · {categoryNames[signalCategory(s)]}
+                              </span>
+                              <span>
+                                ·{" "}
+                                {s.closesAt
+                                  ? `${isClosed ? "Closed" : "Closes"} ${closingDate(s)}`
+                                  : "Open horizon"}
+                              </span>
                               <span className="sm:hidden inline-flex items-center gap-1 font-mono text-signal-attention">
                                 · Hive {hive}/100
                                 <HiveDeltaBadge delta={s.hiveDelta7d} />
@@ -255,18 +348,44 @@ export default function SignalExplore({
                             </span>
                           </span>
                         </Button>
-                        <strong className="text-signal-positive text-lg font-display">
-                          {evidencePercent(s)}%
-                        </strong>
-                        <span className="hidden sm:flex items-center gap-2 text-sm text-signal-attention">
-                          <span className="whitespace-nowrap">
-                            {hive}
-                            <span className="text-muted-foreground text-[10px]">/100</span>
-                          </span>
-                          <HiveDeltaBadge delta={s.hiveDelta7d} />
-                          <HiveSparkline signal={s} className="w-10 h-3.5" />
-                        </span>
-                        <SaveSignal signal={s} saved={watchlist.includes(s.id)} onSave={onSave} />
+
+                        <div className="flex flex-col items-end justify-center gap-1.5 tabular-nums">
+                          <strong className="font-mono text-base font-semibold text-signal-positive leading-none">
+                            {ev}%
+                          </strong>
+                          <div
+                            aria-hidden="true"
+                            className="hidden sm:block h-1 w-14 rounded-full bg-muted overflow-hidden"
+                          >
+                            <div
+                              className="h-full bg-signal-positive rounded-full"
+                              style={{ width: `${ev}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="hidden sm:flex items-center justify-end gap-2.5 tabular-nums">
+                          <HiveSparkline signal={s} className="w-11 h-3.5 opacity-85" />
+                          <div className="flex flex-col items-end leading-tight min-w-[54px]">
+                            <span className="font-mono text-sm font-semibold text-signal-attention whitespace-nowrap">
+                              {hive}
+                              <span className="text-muted-foreground font-normal text-[10px]">
+                                /100
+                              </span>
+                            </span>
+                            <span className="text-[10px] mt-0.5">
+                              <HiveDeltaBadge delta={s.hiveDelta7d} showZero />
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end">
+                          <SaveSignal
+                            signal={s}
+                            saved={watchlist.includes(s.id)}
+                            onSave={onSave}
+                          />
+                        </div>
                       </article>
                     );
                   })}
@@ -290,9 +409,9 @@ export default function SignalExplore({
             </>
           )}
         </section>
-        <aside className="forecast-personal space-y-5">
+        <aside className="forecast-personal space-y-3">
           {/* 1. Personal Perspective Card */}
-          <div className="rounded-lg border border-border bg-card/70 p-4">
+          <div className="rounded-[10px] border border-[var(--signal-border-highlight)] bg-[var(--signal-surface-highlight)] p-4">
             <div className="flex justify-between items-center mb-3.5">
               <span className="inline-grid place-items-center size-7 rounded-md bg-primary/15 text-primary">
                 <Target className="size-4" />
@@ -300,7 +419,7 @@ export default function SignalExplore({
               <span className="forecast-eyebrow">YOUR PERSPECTIVE</span>
             </div>
             <h2 className="font-display text-xl font-semibold leading-tight">
-              {user ? `Welcome, ${user.name}` : "A point of view. A track record."}
+              {user ? `Welcome, ${user.name}` : "Make your first forecast"}
             </h2>
             {activeCalls.length > 0 ? (
               <div className="mt-3 space-y-2.5">
@@ -329,8 +448,8 @@ export default function SignalExplore({
               </div>
             ) : (
               <p className="text-xs text-muted-foreground leading-relaxed mt-2.5">
-                Weigh internet momentum against verified evidence. Make a call to start building
-                your record.
+                Pick an open question, review the evidence, and make a call to start your track
+                record.
               </p>
             )}
             <Button
@@ -338,16 +457,16 @@ export default function SignalExplore({
               className="w-full mt-4 h-9 text-xs"
               onClick={() => (activeCalls.length ? onView("record") : firstCall())}
             >
-              {activeCalls.length ? "View track record" : "Make your first call"}
+              {activeCalls.length ? "View track record" : "Choose a question"}
               <ArrowRight className="size-3.5" />
             </Button>
           </div>
 
           {/* 2. Live Hive Leaders */}
           {topHiveMovers.length > 0 && (
-            <div className="rounded-lg border border-border bg-card/50 p-4">
+            <div className="rounded-[10px] border border-border/75 bg-card/45 p-4">
               <div className="flex items-center justify-between gap-2 mb-3">
-                <p className="forecast-eyebrow">HIVE LEADERS</p>
+                <p className="text-[13px] font-semibold text-foreground">Hive leaders</p>
                 <span className="text-[10px] font-mono text-muted-foreground">Live index</span>
               </div>
               <div className="space-y-1">
@@ -369,9 +488,8 @@ export default function SignalExplore({
                           {s.entityName || s.observableTicker}
                         </span>
                       </span>
-                      <span className="flex items-center gap-1.5 shrink-0 font-mono text-xs">
-                        <HiveDeltaBadge delta={s.hiveDelta7d} />
-                        <span className="text-signal-attention font-semibold">{hive}</span>
+                      <span className="shrink-0 font-mono text-xs text-signal-attention font-semibold">
+                        {hive}
                       </span>
                     </button>
                   );
@@ -381,20 +499,9 @@ export default function SignalExplore({
           )}
 
           {/* 3. Visual Hive Gap Spotlight */}
-          <div className="rounded-lg border border-border bg-card/50 p-4">
+          <div className="rounded-[10px] border border-border/75 bg-card/45 p-4">
             <div className="flex items-center justify-between gap-2 mb-3">
-              <p className="forecast-eyebrow">THE HIVE GAP</p>
-              {leadGapSignal && (
-                <span
-                  className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded ${
-                    leadGapDiff >= 0
-                      ? "bg-signal-attention/15 text-signal-attention"
-                      : "bg-signal-positive/15 text-signal-positive"
-                  }`}
-                >
-                  {leadGapDiff >= 0 ? `+${leadGapDiff} Attention-led` : `${leadGapDiff} Evidence-led`}
-                </span>
-              )}
+              <p className="text-[13px] font-semibold text-foreground">Attention vs. evidence</p>
             </div>
             {leadGapSignal ? (
               <>
@@ -411,7 +518,7 @@ export default function SignalExplore({
                 <div className="mt-3 space-y-2 text-[11px]">
                   <div>
                     <div className="flex justify-between mb-1">
-                      <span className="text-muted-foreground">Hive relevance</span>
+                      <span className="text-muted-foreground">Hive attention</span>
                       <span className="font-mono text-signal-attention font-medium">
                         {hiveScoreValue(leadGapSignal)}/100
                       </span>
@@ -443,7 +550,7 @@ export default function SignalExplore({
                   className="p-0 text-xs h-auto mt-3.5"
                   onClick={() => onChoose(leadGapSignal)}
                 >
-                  Examine the gap
+                  View {leadGapSignal.entityName || leadGapSignal.observableTicker} prediction
                   <ArrowUpRight className="size-3" />
                 </Button>
               </>
@@ -454,9 +561,9 @@ export default function SignalExplore({
 
           {/* 4. Compact Watchlist Drawer */}
           {!isWatchlist && (
-            <div className="rounded-lg border border-border bg-card/50 p-4">
+            <div className="rounded-[10px] border border-border/75 bg-card/45 p-4">
               <div className="flex items-center justify-between gap-3 mb-3">
-                <p className="forecast-eyebrow">YOUR WATCHLIST</p>
+                <p className="text-[13px] font-semibold text-foreground">Your watchlist</p>
                 <span className="text-[11px] font-mono text-primary">{savedSignals.length}</span>
               </div>
               {savedSignals.length ? (
@@ -478,7 +585,7 @@ export default function SignalExplore({
                 </div>
               ) : (
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Bookmark any signal to track its Hive shift here.
+                  Save a prediction to track its Hive attention.
                 </p>
               )}
               <Button
