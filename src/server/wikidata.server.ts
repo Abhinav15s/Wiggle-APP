@@ -7,7 +7,7 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const VERIFIED_QID_BY_SLUG: Record<string, string> = {
   nvidia: "Q182477",
   openai: "Q116879282",
-  anthropic: "Q115861753",
+  anthropic: "Q116758847",
   "cognition-ai": "Q124982564",
   cursor: "Q125458643",
   tesla: "Q478214",
@@ -20,7 +20,7 @@ const VERIFIED_QID_BY_SLUG: Record<string, string> = {
   amazon: "Q3884",
   bitcoin: "Q131723",
   ethereum: "Q16783523",
-  solana: "Q106910384",
+  solana: "Q108695872",
   "federal-reserve": "Q53536",
   "elon-musk": "Q317521",
   "sam-altman": "Q7407093",
