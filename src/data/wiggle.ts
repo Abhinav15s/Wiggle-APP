@@ -56,6 +56,36 @@ export interface PolymarketOdds {
   updatedAt?: string | undefined;
 }
 
+export interface ExternalIds {
+  wikidata_qid?: string | undefined;
+  wikipedia_title?: string | undefined;
+  sec_cik?: string | undefined;
+  companies_house_number?: string | undefined;
+  github_org?: string | undefined;
+  coingecko_id?: string | undefined;
+  parliament_id?: string | undefined;
+  ticker?: string | undefined;
+}
+
+export interface WikidataProfile {
+  qid: string;
+  label?: string | undefined;
+  description?: string | undefined;
+  officialWebsite?: string | undefined;
+  inception?: string | undefined;
+  headquarters?: string | undefined;
+  country?: string | undefined;
+  chiefExecutive?: string | undefined;
+  founder?: string | undefined;
+  parentOrg?: string | undefined;
+  industry?: string | undefined;
+  ticker?: string | undefined;
+  wikipediaTitle?: string | undefined;
+  wikidataUrl: string;
+  relatedEntities?: Array<{ qid: string; label: string; relation: string }> | undefined;
+  fetchedAt?: string | undefined;
+}
+
 export interface Entity {
   id: string;
   slug: string;
@@ -80,6 +110,8 @@ export interface Entity {
   drivers: DriverItem[];
   wikipediaArticle?: string | undefined;
   wikipediaUrl?: string | undefined;
+  wikidataQid?: string | undefined;
+  externalIds?: ExternalIds | undefined;
   aliases?: string[] | undefined;
   tags?: string[] | undefined;
   snapshotAt?: string | null;

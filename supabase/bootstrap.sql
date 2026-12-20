@@ -14,12 +14,19 @@ CREATE TABLE IF NOT EXISTS public.entities (
   wikipedia_article text,
   image_url text,
   tags text[] NOT NULL DEFAULT '{}'::text[],
+  external_ids jsonb NOT NULL DEFAULT '{}'::jsonb,
   is_active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE public.entities
+  ADD COLUMN IF NOT EXISTS external_ids jsonb NOT NULL DEFAULT '{}'::jsonb;
+
 CREATE INDEX IF NOT EXISTS idx_entities_active_arena
   ON public.entities (arena, is_active);
+
+CREATE INDEX IF NOT EXISTS idx_entities_external_ids
+  ON public.entities USING gin (external_ids);
 
 GRANT SELECT ON public.entities TO anon, authenticated;
 GRANT ALL ON public.entities TO service_role;

@@ -7,6 +7,7 @@ import {
   type DriverItem,
   type Entity,
   type EventKind,
+  type ExternalIds,
 } from "@/data/wiggle";
 // @ts-expect-error untyped JS service
 import { fetchActiveEntities } from "@/wiggle/utils/signals/signalsService";
@@ -49,6 +50,8 @@ type RawSignal = {
   aliases?: string[] | undefined;
   wikipediaArticle?: string | undefined;
   wikipediaUrl?: string | undefined;
+  externalIds?: ExternalIds | undefined;
+  external_ids?: ExternalIds | undefined;
   hiveScore?: number;
   rawCrowdProbability?: number;
   hiveDelta7d?: number;
@@ -128,6 +131,10 @@ function toLiveEntities(rawSignals: RawSignal[]): Entity[] {
           }
         : null;
 
+    const externalIds = item.externalIds || item.external_ids;
+    const wikipediaArticle = item.wikipediaArticle || externalIds?.wikipedia_title;
+    const wikidataQid = externalIds?.wikidata_qid;
+
     return {
       id: item.id,
       slug: item.slug || item.id,
@@ -150,8 +157,10 @@ function toLiveEntities(rawSignals: RawSignal[]): Entity[] {
       history,
       historySource: item.hiveHistorySource || item.hiveData?.historySource || "modelled",
       drivers,
-      wikipediaArticle: item.wikipediaArticle,
+      wikipediaArticle,
       wikipediaUrl: item.wikipediaUrl,
+      wikidataQid,
+      externalIds,
       aliases: item.aliases,
       tags,
       snapshotAt: item.hiveSnapshotAt || item.hiveData?.snapshotAt || null,

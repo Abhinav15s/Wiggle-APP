@@ -1,8 +1,10 @@
+import { useEffect, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, Share2 } from "lucide-react";
-import type { ReactNode } from "react";
 import { z } from "zod";
-import { PILLAR_LABELS, getEntity as getSeedEntity, hiveLevel } from "@/data/wiggle";
+import { PILLAR_LABELS, getEntity as getSeedEntity, hiveLevel, type WikidataProfile } from "@/data/wiggle";
+import { fetchEntityWikidata } from "@/lib/wikidata";
+import { fetchWikipediaSummary, type WikipediaSummary } from "@/lib/wikipedia";
 import { useWiggleData } from "@/lib/wiggle-data";
 import { ArenaTag, Delta, EntityAvatar, WatchButton } from "@/components/entity-bits";
 import { AttentionChart } from "@/components/attention-chart";
@@ -84,6 +86,33 @@ function Profile() {
   const search = Route.useSearch();
   const { entities, events, loading, snapshotLabel, getEntity } = useWiggleData();
   const entity = getEntity(slug);
+  const [wikidata, setWikidata] = useState<WikidataProfile | null>(null);
+  const [wikiSummary, setWikiSummary] = useState<WikipediaSummary | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setWikidata(null);
+    setWikiSummary(null);
+    if (!entity) return;
+
+    void fetchWikipediaSummary(entity).then((summary) => {
+      if (alive && summary) setWikiSummary(summary);
+    });
+
+    void fetchEntityWikidata(entity).then((profile) => {
+      if (!alive) return;
+      setWikidata(profile);
+      if (profile?.wikipediaTitle) {
+        void fetchWikipediaSummary(entity, profile.wikipediaTitle).then((summary) => {
+          if (alive && summary) setWikiSummary(summary);
+        });
+      }
+    });
+
+    return () => {
+      alive = false;
+    };
+  }, [entity?.slug, entity?.wikidataQid, entity?.wikipediaArticle, entity?.wikipediaUrl]);
 
   if (!entity) {
     return (
@@ -134,6 +163,26 @@ function Profile() {
                     className="eyebrow inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
                   >
                     Wikipedia <ArrowUpRight className="size-3" aria-hidden="true" />
+                  </a>
+                )}
+                {wikidata && (
+                  <a
+                    href={wikidata.wikidataUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="eyebrow inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+                  >
+                    Wikidata ({wikidata.qid}) <ArrowUpRight className="size-3" aria-hidden="true" />
+                  </a>
+                )}
+                {wikidata?.officialWebsite && (
+                  <a
+                    href={wikidata.officialWebsite}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="eyebrow inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+                  >
+                    Website <ArrowUpRight className="size-3" aria-hidden="true" />
                   </a>
                 )}
               </div>
@@ -212,6 +261,26 @@ function Profile() {
         {tab === "overview" && (
           <div className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div className="space-y-10">
+              {wikiSummary && (
+                <section aria-labelledby="about-heading">
+                  <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 id="about-heading" className="font-display text-3xl">
+                      About
+                    </h2>
+                    <a
+                      href={wikiSummary.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="eyebrow inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+                    >
+                      Wikipedia · CC BY-SA <ArrowUpRight className="size-3" aria-hidden="true" />
+                    </a>
+                  </div>
+                  <p className="rounded-md border bg-card p-5 text-sm leading-relaxed text-foreground/90">
+                    {wikiSummary.extract}
+                  </p>
+                </section>
+              )}
               <section>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="font-display text-3xl">Attention history</h2>
@@ -300,16 +369,86 @@ function Profile() {
                   </div>
                 </section>
               )}
-              {entity.facts.length > 0 && (
+              {(wikidata || entity.facts.length > 0) && (() => {
+                const structuredFacts: Array<{ label: string; value: string }> = [];
+                if (wikidata?.inception) {
+                  structuredFacts.push({
+                    label: entity.type === "Person" ? "Born" : "Founded",
+                    value: wikidata.inception,
+                  });
+                }
+                if (wikidata?.headquarters) structuredFacts.push({ label: "Headquarters", value: wikidata.headquarters });
+                if (wikidata?.country) structuredFacts.push({ label: "Country", value: wikidata.country });
+                if (wikidata?.chiefExecutive) structuredFacts.push({ label: "CEO", value: wikidata.chiefExecutive });
+                if (wikidata?.founder) structuredFacts.push({ label: "Founder", value: wikidata.founder });
+                if (wikidata?.parentOrg) structuredFacts.push({ label: "Parent", value: wikidata.parentOrg });
+                if (wikidata?.industry) structuredFacts.push({ label: "Industry", value: wikidata.industry });
+                if (wikidata?.ticker) structuredFacts.push({ label: "Ticker", value: wikidata.ticker });
+
+                if (structuredFacts.length === 0 && entity.facts.length === 0) return null;
+
+                return (
+                  <section>
+                    <div className="mb-4 flex items-baseline justify-between gap-2">
+                      <h2 className="font-display text-3xl">Key facts</h2>
+                      {structuredFacts.length > 0 && (
+                        <span className="eyebrow text-muted-foreground">Wikidata · CC0</span>
+                      )}
+                    </div>
+                    <ul className="space-y-3 rounded-md border bg-card p-5 text-sm">
+                      {structuredFacts.map((fact) => (
+                        <li key={fact.label} className="flex items-baseline justify-between gap-4">
+                          <span className="eyebrow shrink-0 text-muted-foreground">{fact.label}</span>
+                          <span className="text-right font-medium">{fact.value}</span>
+                        </li>
+                      ))}
+                      {structuredFacts.length === 0 &&
+                        entity.facts.map((f) => (
+                          <li key={f} className="flex gap-3 break-all">
+                            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-signal" />
+                            <span>{f}</span>
+                          </li>
+                        ))}
+                    </ul>
+                  </section>
+                );
+              })()}
+              {wikidata?.relatedEntities && wikidata.relatedEntities.length > 0 && (
                 <section>
-                  <h2 className="mb-4 font-display text-3xl">Key facts</h2>
-                  <ul className="space-y-3 rounded-md border bg-card p-5 text-sm">
-                    {entity.facts.map((f) => (
-                      <li key={f} className="flex gap-3 break-all">
-                        <span className="mt-2 size-1.5 shrink-0 rounded-full bg-signal" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
+                  <div className="mb-4 flex items-baseline justify-between gap-2">
+                    <h2 className="font-display text-3xl">Related</h2>
+                    <span className="eyebrow text-muted-foreground">Wikidata</span>
+                  </div>
+                  <ul className="divide-y rounded-md border bg-card text-sm">
+                    {wikidata.relatedEntities.map((rel) => {
+                      const matched = entities.find(
+                        (e) => e.name.toLowerCase() === rel.label.toLowerCase(),
+                      );
+                      return (
+                        <li key={`${rel.qid}-${rel.relation}`} className="flex items-center justify-between gap-3 px-4 py-3">
+                          <span className="eyebrow text-muted-foreground">{rel.relation}</span>
+                          {matched ? (
+                            <Link
+                              to="/entities/$slug"
+                              params={{ slug: matched.slug }}
+                              className="font-medium text-signal hover:underline"
+                            >
+                              {rel.label}
+                            </Link>
+                          ) : (
+                            <a
+                              href={`https://www.wikidata.org/wiki/${rel.qid}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 font-medium hover:underline"
+                            >
+                              {rel.label}
+                              <ArrowUpRight className="size-3 text-muted-foreground" aria-hidden="true" />
+                            </a>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </section>
               )}

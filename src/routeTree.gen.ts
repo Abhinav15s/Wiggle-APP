@@ -34,6 +34,7 @@ import { Route as ApiPublicReportComplaintRouteImport } from './routes/api/publi
 import { Route as ApiPublicShareRouteImport } from './routes/api/public/share'
 import { Route as ApiPublicSnapshotSignalsRouteImport } from './routes/api/public/snapshot-signals'
 import { Route as ApiPublicSportsTickerRouteImport } from './routes/api/public/sports-ticker'
+import { Route as ApiPublicWikidataRouteImport } from './routes/api/public/wikidata'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -163,6 +164,11 @@ const ApiPublicSportsTickerRoute = ApiPublicSportsTickerRouteImport.update({
   path: '/api/public/sports-ticker',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWikidataRoute = ApiPublicWikidataRouteImport.update({
+  id: '/api/public/wikidata',
+  path: '/api/public/wikidata',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -190,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/api/public/share': typeof ApiPublicShareRoute
   '/api/public/snapshot-signals': typeof ApiPublicSnapshotSignalsRoute
   '/api/public/sports-ticker': typeof ApiPublicSportsTickerRoute
+  '/api/public/wikidata': typeof ApiPublicWikidataRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/api/public/share': typeof ApiPublicShareRoute
   '/api/public/snapshot-signals': typeof ApiPublicSnapshotSignalsRoute
   '/api/public/sports-ticker': typeof ApiPublicSportsTickerRoute
+  '/api/public/wikidata': typeof ApiPublicWikidataRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -245,6 +253,7 @@ export interface FileRoutesById {
   '/api/public/share': typeof ApiPublicShareRoute
   '/api/public/snapshot-signals': typeof ApiPublicSnapshotSignalsRoute
   '/api/public/sports-ticker': typeof ApiPublicSportsTickerRoute
+  '/api/public/wikidata': typeof ApiPublicWikidataRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -274,6 +283,7 @@ export interface FileRouteTypes {
     | '/api/public/share'
     | '/api/public/snapshot-signals'
     | '/api/public/sports-ticker'
+    | '/api/public/wikidata'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -301,6 +311,7 @@ export interface FileRouteTypes {
     | '/api/public/share'
     | '/api/public/snapshot-signals'
     | '/api/public/sports-ticker'
+    | '/api/public/wikidata'
   id:
     | '__root__'
     | '/'
@@ -328,6 +339,7 @@ export interface FileRouteTypes {
     | '/api/public/share'
     | '/api/public/snapshot-signals'
     | '/api/public/sports-ticker'
+    | '/api/public/wikidata'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -356,6 +368,7 @@ export interface RootRouteChildren {
   ApiPublicShareRoute: typeof ApiPublicShareRoute
   ApiPublicSnapshotSignalsRoute: typeof ApiPublicSnapshotSignalsRoute
   ApiPublicSportsTickerRoute: typeof ApiPublicSportsTickerRoute
+  ApiPublicWikidataRoute: typeof ApiPublicWikidataRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -535,6 +548,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSportsTickerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/wikidata': {
+      id: '/api/public/wikidata'
+      path: '/api/public/wikidata'
+      fullPath: '/api/public/wikidata'
+      preLoaderRoute: typeof ApiPublicWikidataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -564,6 +584,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicShareRoute: ApiPublicShareRoute,
   ApiPublicSnapshotSignalsRoute: ApiPublicSnapshotSignalsRoute,
   ApiPublicSportsTickerRoute: ApiPublicSportsTickerRoute,
+  ApiPublicWikidataRoute: ApiPublicWikidataRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -53,7 +53,11 @@ export async function fetchActiveEntities() {
       domain: ARENA_TO_DOMAIN[row.arena] || seed.domain || "ai_tech",
       description: row.description || "",
       aliases: Array.isArray(row.aliases) ? row.aliases : [],
-      wikipediaArticle: row.wikipedia_article || undefined,
+      wikipediaArticle: row.wikipedia_article || row.external_ids?.wikipedia_title || undefined,
+      externalIds:
+        row.external_ids && typeof row.external_ids === "object"
+          ? row.external_ids
+          : seed.externalIds || {},
       imageUrl: row.image_url || seed.imageUrl,
       tags: Array.isArray(row.tags) ? row.tags : [],
       isActive: row.is_active,
