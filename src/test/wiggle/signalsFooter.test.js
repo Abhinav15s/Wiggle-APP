@@ -6,7 +6,7 @@ import SignalsFooter from "../../wiggle/components/SignalsFooter";
 // Disclosures the legal modal can actually open; a footer link outside this set
 // would open nothing.
 const LEGAL_TABS = ["ai", "signals", "fairuse", "privacy", "terms", "accessibility"];
-const SIGNALS_VIEWS = ["attention", "watchlist"];
+const INDEX_VIEWS = ["attention", "movers", "watchlist"];
 
 afterEach(cleanup);
 
@@ -19,34 +19,38 @@ function renderFooter() {
   return { ...view, actions, legal };
 }
 
-function clickLink(view, label) {
+function clickButton(view, label) {
   const button = view.getByRole("button", { name: label });
   fireEvent.click(button);
   return button;
 }
 
 describe("Signals footer", () => {
-  it("sends each section link to the matching Signals view", () => {
+  it("sends each index link to the matching view", () => {
     const view = renderFooter();
 
     for (const [label, viewId] of [
-      ["Mindshare", "attention"],
+      ["Leaderboard", "attention"],
+      ["Movers", "movers"],
       ["Watchlist", "watchlist"],
     ]) {
-      clickLink(view, label);
+      clickButton(view, label);
       expect(view.actions.at(-1)).toEqual({ type: "view", view: viewId });
     }
-    expect(view.actions.map((action) => action.view)).toEqual(SIGNALS_VIEWS);
+    expect(view.actions.map((action) => action.view)).toEqual(INDEX_VIEWS);
   });
 
-  it("opens the scoring methodology and the proposal form as Signals actions without scrolling", () => {
+  it("links to methodology and data sources and opens entity suggestion without scrolling", () => {
     const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     const view = renderFooter();
 
-    clickLink(view, "Scoring methodology");
-    expect(view.actions.at(-1)).toEqual({ type: "methodology" });
+    const methodology = view.getByRole("link", { name: "Methodology" });
+    expect(methodology).toHaveAttribute("href", "/methodology");
 
-    clickLink(view, "Propose a topic");
+    const sources = view.getByRole("link", { name: "Data sources & pillars" });
+    expect(sources).toHaveAttribute("href", "/methodology#sources");
+
+    clickButton(view, "Suggest an entity");
     expect(view.actions.at(-1)).toEqual({ type: "propose" });
     expect(scrollTo).not.toHaveBeenCalled();
     scrollTo.mockRestore();
@@ -69,14 +73,14 @@ describe("Signals footer", () => {
       "Terms of service",
       "Accessibility",
     ]) {
-      clickLink(view, label);
+      clickButton(view, label);
       expect(view.legal.at(-1)).toBeOneOf(LEGAL_TABS);
     }
     expect(view.legal).toHaveLength(6);
     expect(new Set(view.legal)).toEqual(new Set(LEGAL_TABS));
   });
 
-  it("offers no retired section as a link", () => {
+  it("offers no retired or forecasting section as a link", () => {
     const view = renderFooter();
 
     for (const retired of [
@@ -86,6 +90,8 @@ describe("Signals footer", () => {
       "Wire",
       "Markets",
       "Account settings",
+      "Track record",
+      "Propose a topic",
     ]) {
       expect(view.queryByText(retired)).toBeNull();
     }

@@ -19,6 +19,8 @@ export default function WorkspaceLayout() {
   const [legalTab, setLegalTab] = useState(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeSection, setActiveSection] = useState("leaderboard");
+  const [watchlistCount, setWatchlistCount] = useState(0);
   useEffect(() => {
     let alive = true;
     const applySession = (session) => {
@@ -51,12 +53,25 @@ export default function WorkspaceLayout() {
   }, []);
   const handleOpenAuth = (mode = "login") => setAuthMode(mode);
   return (
-    <WorkspaceContext.Provider value={{ user, handleOpenAuth, searchQuery, setSearchQuery }}>
+    <WorkspaceContext.Provider
+      value={{
+        user,
+        handleOpenAuth,
+        searchQuery,
+        setSearchQuery,
+        activeSection,
+        setActiveSection,
+        watchlistCount,
+        setWatchlistCount,
+      }}
+    >
       <div className="signals-experience min-h-screen bg-background text-foreground flex flex-col">
         <Header
           user={user}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
+          activeSection={activeSection}
+          watchlistCount={watchlistCount}
           onAuthClick={() => handleOpenAuth("login")}
           onSignupClick={() => handleOpenAuth("signup")}
           onProfileClick={() => setProfileOpen(true)}

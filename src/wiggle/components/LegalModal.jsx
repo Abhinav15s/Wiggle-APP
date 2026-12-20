@@ -85,20 +85,19 @@ const LegalModal = ({ isOpen, onClose, initialTab = "ai" }) => {
               <h3 className="editorial-section-title">AI Generation &amp; Accuracy Disclaimer</h3>
               <p>
                 <strong className="text-foreground">Wiggle Room</strong> operates as an automated
-                epistemic intelligence terminal. We utilize automated Artificial Intelligence
-                pipelines (Large Language Models) to index public telemetry, structure claim
-                evidence, and summarize primary sources.
+                public attention index. Automated pipelines index public news, video, readership,
+                search, and discussion data to structure coverage drivers and summarize primary
+                sources.
               </p>
-              <div className="bg-muted/5 border-l-2 border-primary rounded-r-lg p-4 font-medium italic text-muted-foreground">
-                Because summaries and divergence commentaries are generated automatically via LLM
-                pipelines, they may occasionally contain synthesis errors or misinterpretations of
-                underlying source material.
+              <div className="bg-muted/5 border-l-2 border-primary rounded-r-md p-4 font-medium text-muted-foreground">
+                Because coverage summaries and entity descriptions may use automated synthesis, they
+                can occasionally contain errors or misinterpretations of underlying source material.
               </div>
               <p>
-                Our platform is designed for informational discovery and epistemic analysis, not as
-                a substitute for primary source journalism or regulatory filings. Users should{" "}
+                Wiggle Room is designed for informational discovery and attention research, not as a
+                substitute for primary source journalism or regulatory filings. Users should{" "}
                 <strong className="text-foreground">
-                  always click through to the original publisher or primary filing link provided
+                  always click through to the original publisher link provided
                 </strong>{" "}
                 for the complete, authoritative record.
               </p>
@@ -111,14 +110,13 @@ const LegalModal = ({ isOpen, onClose, initialTab = "ai" }) => {
                 Attention Telemetry &amp; UK Regulatory Disclosure
               </h3>
               <p>
-                <strong className="text-foreground">Wiggle Room</strong> is a read-only mindshare
-                and attention intelligence terminal that measures public attention velocity across
-                news coverage, video, Wikipedia readership, search interest, and open developer
-                discussions.
+                <strong className="text-foreground">Wiggle Room</strong> is a read-only public
+                attention index that measures relative internet attention across news coverage,
+                YouTube, Wikipedia readership, search interest, and open developer discussions.
               </p>
-              <div className="bg-primary/10 border-l-2 border-primary rounded-r-lg p-4 font-sans text-xs text-primary/90 leading-relaxed">
+              <div className="bg-primary/10 border-l-2 border-primary rounded-r-md p-4 font-sans text-xs text-primary leading-relaxed">
                 <strong>IMPORTANT UK FCA &amp; GAMBLING COMMISSION NOTICE:</strong> Wiggle Room is
-                an independent data and research terminal. Wiggle Room is NOT a licensed betting
+                an independent data and research publication. Wiggle Room is NOT a licensed betting
                 intermediary under the UK Gambling Act 2005, nor an authorized financial services
                 provider, exchange, or investment advisor under the UK Financial Conduct Authority
                 (FCA). Nothing on Wiggle Room is a financial instrument, wager, or investment
@@ -228,8 +226,9 @@ const LegalModal = ({ isOpen, onClose, initialTab = "ai" }) => {
               <p>
                 Depending on where you live, you may have rights to access, correct, export, or
                 delete your personal data and to complain to your local data protection authority,
-                including the UK Information Commissioner’s Office. The Signals screen does not
-                currently provide self-service account export or deletion controls.
+                including the UK Information Commissioner’s Office. Wiggle Room does not currently
+                provide self-service account export or deletion controls; contact{" "}
+                <a href="mailto:admin@wiggleroom.app">admin@wiggleroom.app</a> for data requests.
               </p>
               <p className="text-xs text-muted-foreground border-t border-border pt-5">
                 Updated 7 December 2026

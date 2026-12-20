@@ -1,5 +1,6 @@
 import EditorialDialog from "../EditorialDialog";
 import { Button } from "@/components/ui/button";
+import { FEATURE_FORECASTING } from "@/lib/featureFlags";
 import React, { useState, useEffect } from "react";
 import { proposeAttentionTopic, proposeSourcedClaim } from "../../utils/signals/signalsService";
 import { formatTemplatedClaim } from "../../utils/signals/signalFormatters";
@@ -46,11 +47,11 @@ const EXAMPLE_CLAIMS = [
   },
 ];
 const PROGRESS_STEPS = [
-  "Resolving canonical Wikipedia article & redirects...",
-  "Checking for duplicate active markets...",
-  "Querying 90-day Wikimedia daily telemetry...",
-  "Computing 0–100 Hive Index & durability threshold...",
-  "Checking Wikidata entity classifications & subject safety...",
+  "Resolving canonical Wikipedia article & redirects…",
+  "Checking active entity registry for duplicates…",
+  "Reading 90-day Wikimedia daily readership baseline…",
+  "Computing 0–100 Hive score & inclusion criteria…",
+  "Verifying Wikidata entity classification…",
 ];
 export const ProposeTopicModal = ({
   isOpen,
@@ -61,7 +62,7 @@ export const ProposeTopicModal = ({
   onSelectSignal,
   initialData,
 }) => {
-  const [activeTab, setActiveTab] = useState("claim");
+  const [activeTab, setActiveTab] = useState(FEATURE_FORECASTING ? "claim" : "hive");
   // Claim Mode Form State
   const [entityName, setEntityName] = useState("");
   const [speaker, setSpeaker] = useState("");
@@ -89,7 +90,7 @@ export const ProposeTopicModal = ({
       if (initialData.quote) setQuote(initialData.quote);
       if (initialData.checkableMilestone) setCheckableMilestone(initialData.checkableMilestone);
       if (initialData.category) setCategory(initialData.category);
-      setActiveTab("claim");
+      if (FEATURE_FORECASTING) setActiveTab("claim");
     }
   }, [initialData, isOpen]);
   // Cycling step messages during submission
@@ -254,18 +255,22 @@ export const ProposeTopicModal = ({
   if (!isOpen) return null;
   return (
     <EditorialDialog
-      title={activeTab === "claim" ? "Track a Public Claim" : "Track Hive Attention"}
-      eyebrow="PROPOSE A SIGNAL"
+      title={
+        FEATURE_FORECASTING && activeTab === "claim"
+          ? "Track a Public Claim"
+          : "Suggest an entity"
+      }
+      eyebrow="WIGGLE ROOM / ENTITY REGISTRY"
       description={
-        activeTab === "claim"
+        FEATURE_FORECASTING && activeTab === "claim"
           ? "A public statement, a measurable milestone, an accountable source."
-          : "Follow public attention with verified Wikipedia readership."
+          : "Suggest a person, company, or topic with an English Wikipedia article for attention tracking."
       }
       onClose={onClose}
       className="editorial-form-dialog"
     >
-      {/* Dual Mode Subtabs */}
-      {status === "idle" && (
+      {/* Dual Mode Subtabs (Forecasting flag only) */}
+      {FEATURE_FORECASTING && status === "idle" && (
         <div className="editorial-tabs px-6">
           <Button
             variant="outline"
@@ -308,26 +313,23 @@ export const ProposeTopicModal = ({
       <div className="editorial-dialog-body space-y-6">
         {/* 1. SUBMITTING STATE */}
         {status === "submitting" && (
-          <div className="py-12 px-4 text-center space-y-5">
-            <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
-              <div className="absolute inset-0 rounded-full border-2 border-primary/20 animate-ping" />
-              <div className="w-12 h-12 rounded-full border-2 border-primary border-t-transparent animate-spin flex items-center justify-center" />
-              <Sparkle weight="bold" className="w-5 h-5 text-primary absolute" />
+          <div className="py-10 px-4 text-center space-y-4">
+            <div className="w-10 h-10 mx-auto rounded-md border border-border bg-card flex items-center justify-center">
+              <Globe weight="bold" className="w-5 h-5 text-primary" />
             </div>
             <div className="space-y-2">
-              <h3 className="text-base font-bold text-foreground font-sans">
-                {activeTab === "claim"
+              <h3 className="text-base font-semibold text-foreground font-sans">
+                {FEATURE_FORECASTING && activeTab === "claim"
                   ? `Registering Claim for ${entityName}`
-                  : `Verifying "${query}"`}
+                  : `Checking “${query}”`}
               </h3>
-              <p className="text-xs text-primary font-sans animate-pulse min-h-[20px]">
-                {activeTab === "claim"
-                  ? "Validating source link & milestone verifiability..."
+              <p className="text-xs text-primary font-sans min-h-[20px]">
+                {FEATURE_FORECASTING && activeTab === "claim"
+                  ? "Validating source link & milestone verifiability…"
                   : PROGRESS_STEPS[stepIndex]}
               </p>
               <p className="text-[11px] text-muted-foreground max-w-sm mx-auto font-sans pt-1">
-                Ensuring zero subjective character judgments and anchoring against external
-                resolution benchmarks.
+                Matching canonical Wikipedia disambiguation and checking active registry coverage.
               </p>
             </div>
           </div>
@@ -407,17 +409,16 @@ export const ProposeTopicModal = ({
         {status === "listed" && result && (
           <div className="space-y-5 animate-in fade-in">
             <div className="p-4 rounded-md bg-signal-positive/10 border border-signal-positive/30 space-y-2">
-              <div className="flex items-center gap-2 text-signal-positive font-sans font-bold text-xs  ">
+              <div className="flex items-center gap-2 text-signal-positive font-sans font-bold text-xs">
                 <CheckCircle weight="bold" className="w-4 h-4" />
-                <span>Topic Verified & Auto-Listed</span>
+                <span>Entity verified &amp; added to index</span>
               </div>
               <h3 className="text-lg font-semibold text-foreground">
                 {result.topic?.displayName || query}
               </h3>
               <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                Canonical Wikipedia article confirmed. Historical 90-day daily readership backfilled
-                into the verifiable ledger. Continuous 7-day and 14-day forecasting markets are now
-                open.
+                Canonical Wikipedia article confirmed and 90-day daily readership baseline loaded
+                for live Hive tracking.
               </p>
               {result.topic?.wikiArticle && (
                 <a
@@ -478,7 +479,7 @@ export const ProposeTopicModal = ({
                 }}
                 className="flex-1 py-3 px-4 rounded-md bg-primary hover:bg-primary text-primary-foreground font-semibold text-xs   transition-all cursor-pointer  flex items-center justify-center gap-2"
               >
-                <span>Explore Market</span>
+                <span>Open entity</span>
                 <ArrowRight weight="bold" className="w-4 h-4" />
               </Button>
               <Button
@@ -487,7 +488,7 @@ export const ProposeTopicModal = ({
                 onClick={handleReset}
                 className="py-3 px-4 rounded-md bg-muted/5 hover:bg-muted/10 text-foreground font-sans text-xs transition-colors cursor-pointer border border-border"
               >
-                Propose Another
+                Suggest another
               </Button>
             </div>
           </div>
@@ -520,23 +521,23 @@ export const ProposeTopicModal = ({
 
         {status === "duplicate" && result && (
           <div className="space-y-4 animate-in fade-in">
-            <div className="p-4 rounded-md bg-signal-market/10 border border-signal-market/30 space-y-2">
-              <div className="flex items-center gap-2 text-signal-market font-sans font-bold text-xs  ">
+            <div className="p-4 rounded-md bg-card border border-border space-y-2">
+              <div className="flex items-center gap-2 text-foreground font-sans font-semibold text-xs">
                 <Stack weight="bold" className="w-4 h-4" />
-                <span>Topic Already Listed</span>
+                <span>Entity already tracked</span>
               </div>
               <h3 className="text-base font-bold text-foreground">{result.displayName || query}</h3>
               <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                {result.message || "An active Hive forecast market already exists for this topic."}
+                {result.message || "This entity is already tracked in the attention index."}
               </p>
             </div>
             <Button
               variant="outline"
               type="button"
               onClick={handleReset}
-              className="w-full py-3 px-4 rounded-md bg-primary hover:bg-primary text-primary-foreground font-semibold text-xs   cursor-pointer "
+              className="w-full py-3 px-4 rounded-md bg-primary hover:bg-primary text-primary-foreground font-semibold text-xs cursor-pointer"
             >
-              Try Another Subject
+              Suggest another entity
             </Button>
           </div>
         )}
@@ -564,8 +565,8 @@ export const ProposeTopicModal = ({
           </div>
         )}
 
-        {/* 5. IDLE STATE: SOURCED CLAIM FORM */}
-        {status === "idle" && activeTab === "claim" && (
+        {/* 5. IDLE STATE: SOURCED CLAIM FORM (Forecasting flag only) */}
+        {FEATURE_FORECASTING && status === "idle" && activeTab === "claim" && (
           <form onSubmit={handleProposeClaim} className="space-y-4">
             {/* Not Logged In Notice */}
             {!user && (
@@ -750,13 +751,13 @@ export const ProposeTopicModal = ({
           </form>
         )}
 
-        {/* 6. IDLE STATE: HIVE ATTENTION SEARCH */}
-        {status === "idle" && activeTab === "hive" && (
+        {/* 6. IDLE STATE: ENTITY SUGGESTION SEARCH */}
+        {status === "idle" && (!FEATURE_FORECASTING || activeTab === "hive") && (
           <div className="space-y-5">
             <div className="space-y-2">
-              <label className="text-xs font-sans font-bold text-muted-foreground   flex items-center justify-between">
-                <span>Topic Name or Wikipedia Article</span>
-                <span className="text-[10px] text-muted-foreground font-normal">
+              <label className="text-xs font-sans font-medium text-foreground flex items-center justify-between">
+                <span>Entity name or Wikipedia article</span>
+                <span className="text-[11px] text-muted-foreground font-normal">
                   English Wikipedia
                 </span>
               </label>
@@ -783,8 +784,8 @@ export const ProposeTopicModal = ({
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-[10px] font-sans text-muted-foreground   block">
-                Suggested verifiable subjects:
+              <span className="text-[11px] font-sans text-muted-foreground block">
+                Example entities:
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {EXAMPLE_TOPICS.map((topic) => (
@@ -808,10 +809,9 @@ export const ProposeTopicModal = ({
               type="button"
               disabled={query.trim().length < 2}
               onClick={() => handleProposeHive()}
-              className="w-full h-11"
+              className="w-full h-11 font-semibold"
             >
-              <Sparkle weight="bold" className="w-4 h-4" />
-              <span>Verify & List Hive Topic</span>
+              <span>Check &amp; suggest entity</span>
             </Button>
           </div>
         )}

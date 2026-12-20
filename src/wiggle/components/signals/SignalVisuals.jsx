@@ -1,5 +1,5 @@
-import React, { useEffect, useId, useRef } from "react";
-import { Bookmark } from "lucide-react";
+import React, { useEffect, useRef } from "react";
+import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getSignalImageUrl, getSignalFallbackImage } from "../../utils/signals/signalFormatters";
 
@@ -22,16 +22,15 @@ function resolveEntityFaviconDomain(key) {
 }
 
 export function EntityBadge({ signal, variant = "chip", className = "" }) {
-  const uid = useId().replace(/:/g, "");
   const key = `${signal?.id || ""} ${signal?.entityName || ""} ${signal?.observableTicker || ""}`.toLowerCase();
   const isHero = variant === "hero";
   const box = isHero
-    ? "size-14 sm:size-[64px] rounded-xl shadow-md shrink-0 select-none"
-    : "size-5 rounded-full shrink-0 select-none";
+    ? "size-12 sm:size-14 rounded-md shrink-0 select-none"
+    : "size-5 rounded-[4px] shrink-0 select-none";
   const glyph = isHero ? "w-[56%] h-[56%]" : "size-3.5";
-  const monoSize = isHero ? "text-lg sm:text-xl" : "text-[9px]";
+  const monoSize = isHero ? "text-base sm:text-lg" : "text-[9px]";
 
-  // Official-color inline vector icons for core brands, crypto & public institutions (zero 404s)
+  // Official-color inline vector icons for core brands, crypto & public institutions (zero 404s, zero decorative gradients)
   if (key.includes("anthropic") || key.includes("claude")) {
     return (
       <span
@@ -46,24 +45,13 @@ export function EntityBadge({ signal, variant = "chip", className = "" }) {
   }
 
   if (key.includes("gemini") || key.includes("google")) {
-    const gradId = `wr-gem-${uid}`;
     return (
       <span
         aria-hidden="true"
-        className={`inline-grid place-items-center bg-[#131826] border border-[#3B82F6]/35 ${box} ${className}`}
+        className={`inline-grid place-items-center bg-[#182030] border border-[#60A5FA]/40 text-[#93C5FD] ${box} ${className}`}
       >
-        <svg viewBox="0 0 24 24" className={glyph}>
-          <defs>
-            <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#4E8EFF" />
-              <stop offset="50%" stopColor="#9B72CB" />
-              <stop offset="100%" stopColor="#D96570" />
-            </linearGradient>
-          </defs>
-          <path
-            fill={`url(#${gradId})`}
-            d="M12 2c.7 5.2 4.8 9.3 10 10-5.2.7-9.3 4.8-10 10-.7-5.2-4.8-9.3-10-10C7.2 11.3 11.3 7.2 12 2Z"
-          />
+        <svg viewBox="0 0 24 24" className={glyph} fill="currentColor">
+          <path d="M12 2c.7 5.2 4.8 9.3 10 10-5.2.7-9.3 4.8-10 10-.7-5.2-4.8-9.3-10-10C7.2 11.3 11.3 7.2 12 2Z" />
         </svg>
       </span>
     );
@@ -130,23 +118,13 @@ export function EntityBadge({ signal, variant = "chip", className = "" }) {
   }
 
   if (key.includes("sol") || key.includes("solana")) {
-    const gradId = `wr-sol-${uid}`;
     return (
       <span
         aria-hidden="true"
-        className={`inline-grid place-items-center bg-[#12131A] border border-[#14F195]/40 ${box} ${className}`}
+        className={`inline-grid place-items-center bg-[#181B24] border border-[#5EEAD4]/40 text-[#5EEAD4] ${box} ${className}`}
       >
-        <svg viewBox="0 0 24 24" className={glyph}>
-          <defs>
-            <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#00FFA3" />
-              <stop offset="100%" stopColor="#DC1FFF" />
-            </linearGradient>
-          </defs>
-          <path
-            fill={`url(#${gradId})`}
-            d="M6.2 7.5h12.2l-1.8 2H4.4l1.8-2Zm12.2 3.5H6.2l-1.8 2h12.2l1.8-2Zm-12.2 3.5h12.2l-1.8 2H4.4l1.8-2Z"
-          />
+        <svg viewBox="0 0 24 24" className={glyph} fill="currentColor">
+          <path d="M6.2 7.5h12.2l-1.8 2H4.4l1.8-2Zm12.2 3.5H6.2l-1.8 2h12.2l1.8-2Zm-12.2 3.5h12.2l-1.8 2H4.4l1.8-2Z" />
         </svg>
       </span>
     );
@@ -220,7 +198,7 @@ export function EntityBadge({ signal, variant = "chip", className = "" }) {
     return (
       <span
         aria-hidden="true"
-        className={`inline-grid place-items-center bg-gradient-to-br from-[#FDE047] to-[#CA8A04] text-[#1C1917] font-mono font-bold ${monoSize} ${box} ${className}`}
+        className={`inline-grid place-items-center bg-[#2A2416] border border-[#D4AF37]/45 text-[#EAB308] font-mono font-bold ${monoSize} ${box} ${className}`}
       >
         Au
       </span>
@@ -285,7 +263,7 @@ export function EntityBadge({ signal, variant = "chip", className = "" }) {
     return (
       <span
         aria-hidden="true"
-        className={`inline-grid place-items-center bg-gradient-to-br from-[#EC4899] via-[#A855F7] to-[#06B6D4] text-white font-display font-bold ${monoSize} ${box} ${className}`}
+        className={`inline-grid place-items-center bg-[#231C2E] border border-[#D47EF5]/45 text-[#F3E8FF] font-display font-bold ${monoSize} ${box} ${className}`}
       >
         VI
       </span>
@@ -317,12 +295,59 @@ export function EntityBadge({ signal, variant = "chip", className = "" }) {
       ? `${words[0][0] || ""}${words[1][0] || ""}`.toUpperCase()
       : (words[0] || "S").slice(0, 2).toUpperCase();
 
+  const cat = signalCategory(signal || {});
+  const arenaColor = getArenaColor(cat);
+
   return (
     <span
       aria-hidden="true"
-      className={`inline-grid place-items-center bg-primary/20 text-primary font-mono font-bold border border-primary/35 ${monoSize} ${box} ${className}`}
+      style={{ borderColor: `color-mix(in oklab, ${arenaColor} 45%, var(--border))` }}
+      className={`inline-grid place-items-center bg-muted text-foreground font-mono font-semibold border ${monoSize} ${box} ${className}`}
     >
       {monogram}
+    </span>
+  );
+}
+
+export const ARENA_ORDER = ["tech", "politics", "culture", "macro", "crypto"];
+
+export const ARENA_COLORS = {
+  tech: "var(--arena-tech, #38bdf8)",
+  politics: "var(--arena-politics, #7c8cff)",
+  culture: "var(--arena-culture, #d47ef5)",
+  macro: "var(--arena-macro, #3ec4c9)",
+  crypto: "var(--arena-crypto, #eba05e)",
+};
+
+export const ARENA_HEX_COLORS = {
+  tech: "#38bdf8",
+  politics: "#7c8cff",
+  culture: "#d47ef5",
+  macro: "#3ec4c9",
+  crypto: "#eba05e",
+};
+
+export function getArenaColor(arena) {
+  return ARENA_COLORS[arena] || ARENA_COLORS.tech;
+}
+
+export function getArenaHexColor(arena) {
+  return ARENA_HEX_COLORS[arena] || ARENA_HEX_COLORS.tech;
+}
+
+export function ArenaTag({ arena, className = "" }) {
+  const label = categoryNames[arena] || arena;
+  const color = getArenaColor(arena);
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground whitespace-nowrap ${className}`}
+    >
+      <span
+        aria-hidden="true"
+        className="size-1.5 rounded-full shrink-0"
+        style={{ backgroundColor: color }}
+      />
+      <span>{label}</span>
     </span>
   );
 }
@@ -341,30 +366,64 @@ export function hiveTierLabel(score) {
   return "Quiet";
 }
 
-export function HiveDeltaBadge({ delta, showZero = false, suffix = "", className = "" }) {
-  if (typeof delta !== "number" || !Number.isFinite(delta)) return null;
+export function HiveDeltaBadge({
+  delta,
+  showZero = true,
+  suffix = " Hive pts · 7d",
+  className = "",
+}) {
+  if (typeof delta !== "number" || !Number.isFinite(delta)) {
+    return (
+      <span className={`font-mono text-[11px] tabular-nums text-muted-foreground shrink-0 ${className}`}>
+        —{suffix}
+      </span>
+    );
+  }
   if (delta === 0 && !showZero) return null;
+  const rounded = Math.round(delta);
   const tone =
-    delta > 0
+    rounded > 0
       ? "text-signal-positive"
-      : delta < 0
+      : rounded < 0
         ? "text-signal-negative"
         : "text-muted-foreground";
-  const label = delta > 0 ? `+${delta}${suffix}` : delta < 0 ? `${delta}${suffix}` : `0${suffix}`;
+  const arrow = rounded > 0 ? "▲ " : rounded < 0 ? "▼ " : "— ";
+  const signed = rounded > 0 ? `+${rounded}` : rounded < 0 ? `${rounded}` : "0";
   return (
-    <span className={`font-mono text-[11px] shrink-0 ${tone} ${className}`} title="7-day Hive change">
-      {label}
+    <span
+      className={`font-mono text-[11px] tabular-nums shrink-0 whitespace-nowrap ${tone} ${className}`}
+      title="7-day Hive point change"
+    >
+      <span aria-hidden="true">{arrow}</span>
+      {signed}
+      {suffix}
     </span>
   );
 }
 
-export function HiveSparkline({ signal, className = "" }) {
+export function HiveSparkline({ signal, stretch = false, className = "" }) {
   const history = signal?.hiveData?.history;
   if (!Array.isArray(history) || history.length < 2) {
     return (
-      <span className="text-[10px] font-mono text-muted-foreground/75 italic">
-        No history yet
-      </span>
+      <svg
+        viewBox="0 0 64 20"
+        preserveAspectRatio={stretch ? "none" : "xMidYMid meet"}
+        role="img"
+        aria-label="No history yet"
+        className={`w-14 h-4 shrink-0 text-muted-foreground ${className}`}
+      >
+        <line
+          x1="2"
+          y1="10"
+          x2="62"
+          y2="10"
+          stroke="currentColor"
+          strokeOpacity="0.45"
+          strokeWidth="1.25"
+          strokeDasharray="2.5 2.5"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
     );
   }
   const points = history.slice(-14).map((p) => p.hive);
@@ -372,38 +431,38 @@ export function HiveSparkline({ signal, className = "" }) {
   const max = Math.max(...points);
   const span = Math.max(8, max - min);
   const coords = points.map((val, idx) => {
-    const x = (idx / (points.length - 1)) * 58 + 2;
+    const x = (idx / (points.length - 1)) * 60 + 2;
     const y = 17 - ((val - min) / span) * 13 - 1.5;
     return [x, y];
   });
   const linePoints = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   const last = coords[coords.length - 1];
-  const areaPath = `M ${coords[0][0].toFixed(1)},19 L ${coords
-    .map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`)
-    .join(" L ")} L ${last[0].toFixed(1)},19 Z`;
-  const gradId = `spark-fill-${String(signal?.id || "s").replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const delta = typeof signal?.hiveDelta7d === "number" ? Math.round(signal.hiveDelta7d) : 0;
+  const toneClass =
+    delta > 0
+      ? "text-signal-positive"
+      : delta < 0
+        ? "text-signal-negative"
+        : "text-muted-foreground";
   return (
     <svg
       viewBox="0 0 64 20"
+      preserveAspectRatio={stretch ? "none" : "xMidYMid meet"}
       aria-hidden="true"
-      className={`w-14 h-4 shrink-0 text-signal-attention overflow-visible ${className}`}
+      className={`w-14 h-4 shrink-0 ${toneClass} overflow-visible ${className}`}
     >
-      <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={areaPath} fill={`url(#${gradId})`} />
       <polyline
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.65"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
         points={linePoints}
       />
-      <circle cx={last[0].toFixed(1)} cy={last[1].toFixed(1)} r="2.1" fill="currentColor" />
+      {!stretch && (
+        <circle cx={last[0].toFixed(1)} cy={last[1].toFixed(1)} r="1.8" fill="currentColor" />
+      )}
     </svg>
   );
 }
@@ -488,10 +547,10 @@ export function getPublicArenas(entities = []) {
 }
 
 export const categoryNames = {
-  all: "All signals",
+  all: "All",
+  tech: "Tech & AI",
   politics: "Politics",
   culture: "Culture",
-  tech: "Tech & AI",
   macro: "Economics",
   crypto: "Crypto",
 };
@@ -526,18 +585,48 @@ export function SignalPicture({ signal, className = "" }) {
     />
   );
 }
-export function SaveSignal({ signal, saved, onSave, className = "" }) {
-  const label = saved ? "Remove from watchlist" : "Save to watchlist";
+export function SaveSignal({ signal, saved, onSave, showLabel = false, className = "" }) {
+  const name = signal?.name || signal?.entityName || signal?.observableTicker || signal?.title || "entity";
+  const actionLabel = saved ? "Remove from watchlist" : "Add to watchlist";
+  if (showLabel) {
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        aria-pressed={saved}
+        aria-label={`${actionLabel}: ${name}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSave(signal.id);
+        }}
+        className={`min-h-11 sm:min-h-9 px-3 gap-1.5 text-xs font-medium ${
+          saved
+            ? "border-primary/60 bg-primary/10 text-primary hover:bg-primary/15"
+            : "text-foreground hover:border-foreground/40"
+        } ${className}`}
+      >
+        <Star aria-hidden="true" className={`size-3.5 shrink-0 ${saved ? "fill-current text-primary" : ""}`} />
+        <span>{saved ? "Watching" : "Watchlist"}</span>
+      </Button>
+    );
+  }
   return (
     <Button
+      type="button"
       variant="ghost"
       size="icon"
-      className={`save-signal-button size-8 shrink-0 ${saved ? "text-primary" : "text-muted-foreground"} ${className}`}
-      aria-label={`${label}: ${signal.title}`}
-      title={label}
-      onClick={() => onSave(signal.id)}
+      aria-pressed={saved}
+      className={`save-signal-button size-11 sm:size-9 shrink-0 ${
+        saved ? "text-primary hover:text-primary" : "text-muted-foreground hover:text-foreground"
+      } ${className}`}
+      aria-label={`${actionLabel}: ${name}`}
+      title={actionLabel}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSave(signal.id);
+      }}
     >
-      <Bookmark className={`size-4 ${saved ? "fill-current" : ""}`} />
+      <Star aria-hidden="true" className={`size-4 ${saved ? "fill-current" : ""}`} />
     </Button>
   );
 }

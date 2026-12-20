@@ -5,7 +5,7 @@ vi.mock("../../wiggle/utils/useLenisScroll", () => ({ smoothScrollToTop: vi.fn()
 import ProfileDialog from "../../wiggle/components/ProfileDialog";
 afterEach(cleanup);
 describe("Profile panel", () => {
-  it("shows the reader and opens their track record", () => {
+  it("shows the reader, hides forecasting track record by default, and opens watchlist", () => {
     const onClose = vi.fn();
     const seen = [];
     window.addEventListener("wr-signals-action", (e) => seen.push(e.detail));
@@ -17,8 +17,9 @@ describe("Profile panel", () => {
       }),
     );
     expect(screen.getByText("AL")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Track record" }));
-    expect(seen).toContainEqual({ type: "view", view: "record" });
+    expect(screen.queryByRole("button", { name: "Track record" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Watchlist" }));
+    expect(seen).toContainEqual({ type: "view", view: "watchlist" });
     expect(onClose).toHaveBeenCalled();
   });
   it("signs out", () => {

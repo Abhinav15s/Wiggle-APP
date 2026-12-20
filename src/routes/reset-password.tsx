@@ -33,7 +33,7 @@ function ResetPassword() {
       <p className="forecast-eyebrow text-primary mb-4">WIGGLE ROOM / ACCOUNT ACCESS</p>
       <h1 className="font-display text-3xl font-semibold mb-3">A fresh start.</h1>
       <p className="text-sm text-muted-foreground mb-8">
-        Set a new password for your Signals account.
+        Set a new password for your Wiggle Room account.
       </p>
       <form
         className="space-y-5 border-t border-border pt-6"
