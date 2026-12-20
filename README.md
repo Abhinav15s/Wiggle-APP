@@ -1,17 +1,40 @@
-# Wiggle Room — Mindshare
+# Wiggle Room
 
-Real-time internet mindshare and attention intelligence built with TanStack Start, React, TypeScript, Tailwind CSS, and Supabase.
+An editorial attention index tracking who and what the internet is paying attention to across **Politics**, **Tech & AI**, **Economics**, **Crypto**, and **Culture** — built with TanStack Start, React, TypeScript, Tailwind CSS, Nitro, and Supabase.
 
 ## Features
 
-- **Mindshare & Hive Index (0–100):** Tracks multi-source internet attention across news, YouTube, Wikipedia readership, search interest, and developer discussions.
-- **Category & Overall Share (%):** Fixed-universe attention share per arena and across all tracked entities.
-- **Why It's Moving Drivers:** Linked, timestamped 7-day coverage drivers with source attribution.
+- **Hive Score (0–100):** Measures live public internet attention across five pillars — Google News, YouTube, Wikipedia pageviews, Google Search, and Hacker News (`/api/public/hive-index`).
+- **Why It's Moving:** Linked, timestamped 7-day coverage drivers with source attribution explaining what is driving each entity's score.
+- **Entity Profiles (`/entities/$slug`):**
+  - **Wikidata Identity & Key Facts (CC0):** Resolves canonical `wikidata_qid` (or `enwiki` sitelink) via `/api/public/wikidata` for official websites, founded/born dates, headquarters, leadership, industry, and related entities.
+  - **Wikipedia Summaries (CC BY-SA):** Lead encyclopedic summary and source attribution.
+  - **External Market Odds:** Live Polymarket implied probability and 24h volume via `/api/public/market-odds`, shown separately from the Hive attention score.
+  - **Entity Logos:** Domain-resolved brand logos and Wikipedia portraits with arena-coloured monogram fallbacks.
 - **Scheduled Snapshots:** Automated snapshot ingestion via `/api/internal/hive-snapshot-cron`.
 
-## Feature Flags
+## Routes
 
-- `VITE_FEATURE_FORECASTING=false` (default) — Keeps legacy forecasting UI and resolution modals hidden while preserving database tables and code. Set to `true` to re-enable forecasting UI.
+- `/` — Attention index, arena filters, radar spotlight, and ranked Hive leaderboard
+- `/entities` — Searchable directory of tracked people and organisations
+- `/entities/$slug` — Entity profile (About, Attention history, 5-pillar breakdown, Market odds, Key facts, Related entities, and Sources)
+- `/changes` — Chronological feed of recent developments
+- `/connections` — Entity relationship network
+- `/watchlist` — Saved entities
+- `/methodology` — Hive score, 7-day change, and source transparency
+
+## Database & Canonical IDs
+
+- Primary schema lives in `supabase/bootstrap.sql`, with incremental migrations in `supabase/migrations/`.
+- `public.entities.external_ids` (`jsonb`) stores verified external identifiers (`wikidata_qid`, `wikipedia_title`, `sec_cik`, `companies_house_number`, `github_org`, `coingecko_id`, `parliament_id`, `ticker`) so entity resolution never relies on fuzzy name matching alone.
+
+## Environment Variables
+
+Configure these in `.env`:
+
+- `VITE_SUPABASE_URL` — Supabase project URL
+- `VITE_SUPABASE_PUBLISHABLE_KEY` — Supabase publishable/anon key
+- `VITE_FEATURE_FORECASTING=false` (default) — Keeps legacy forecasting UI hidden
 
 ## Development
 
@@ -22,8 +45,8 @@ npm run dev
 
 ## Scripts
 
-- `npm run dev` — Start the Vite dev server on `http://localhost:8080`
-- `npm run build` — Build for production
+- `npm run dev` — Start the Vite dev server (default `http://localhost:8080`)
+- `npm run build` — Build client and Nitro SSR output for production
 - `npm run test` — Run Vitest unit tests
 - `npm run lint` — Run ESLint
 - `npm run format` — Format source files with Prettier
