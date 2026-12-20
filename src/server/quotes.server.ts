@@ -55,8 +55,8 @@ export async function getSnapshots() {
       "Taylor_Swift",
       "Artificial_intelligence",
     ].map(async (ticker) => {
-      const { fetchMindshareIndex } = await import("./legacy/_lib/attention.js");
-      const data = await fetchMindshareIndex(ticker);
+      const { fetchAttentionIndex } = await import("./legacy/_lib/attention.js");
+      const data = await fetchAttentionIndex(ticker);
       if (data) snapshots.push({ ticker, price: data.index, change24h: 0, source: "wikimedia" });
     }),
   ]);

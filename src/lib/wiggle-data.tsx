@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   INITIAL_REAL_ENTITIES,
   normalizeArena,
@@ -11,6 +19,7 @@ import {
 } from "@/data/wiggle";
 // @ts-expect-error untyped JS service
 import { fetchActiveEntities } from "@/wiggle/utils/signals/signalsService";
+// prettier-ignore
 // @ts-expect-error untyped JS hydrator
 import { hydrateSignalsWithHive, hydrateSignalsWithMarketOdds, mergeLiveSignalData } from "@/wiggle/utils/signals/liveTelemetryHydrator";
 
@@ -57,6 +66,8 @@ type RawSignal = {
   hiveDelta7d?: number;
   hiveSharePct?: number | null;
   hiveArenaSharePct?: number | null;
+  hiveArenaShareDelta7d?: number | null;
+  hiveArenaShareHistory?: number[] | undefined;
   hiveRank?: number | null;
   hiveArenaRank?: number | null;
   hivePillars?: Entity["pillars"] | null;
@@ -96,13 +107,14 @@ function toLiveEntities(rawSignals: RawSignal[]): Entity[] {
         : [];
     const hive = Math.round(item.hiveScore ?? item.hiveData?.hive ?? item.rawCrowdProbability ?? 0);
     const delta7d = Math.round(item.hiveDelta7d ?? item.hiveData?.delta7d ?? 0);
-    const pillars = item.hivePillars ?? item.hiveData?.pillars ?? {
-      news: null,
-      youtube: null,
-      wikipedia: null,
-      search: null,
-      discussion: null,
-    };
+    const pillars = item.hivePillars ??
+      item.hiveData?.pillars ?? {
+        news: null,
+        youtube: null,
+        wikipedia: null,
+        search: null,
+        discussion: null,
+      };
     const history = Array.isArray(item.hiveData?.history)
       ? item.hiveData.history.map((pt) => Math.round(pt.hive))
       : [];
@@ -110,7 +122,9 @@ function toLiveEntities(rawSignals: RawSignal[]): Entity[] {
     if (tags.length > 0) facts.push(`Focus: ${tags.join(", ")}`);
     if (item.wikipediaUrl) facts.push(`Wikipedia: ${item.wikipediaUrl}`);
     else if (item.wikipediaArticle) {
-      facts.push(`Wikipedia: https://en.wikipedia.org/wiki/${encodeURIComponent(item.wikipediaArticle)}`);
+      facts.push(
+        `Wikipedia: https://en.wikipedia.org/wiki/${encodeURIComponent(item.wikipediaArticle)}`,
+      );
     }
 
     const topDriver = drivers[0];
@@ -148,6 +162,11 @@ function toLiveEntities(rawSignals: RawSignal[]): Entity[] {
       delta7d,
       sharePct: typeof item.hiveSharePct === "number" ? item.hiveSharePct : null,
       shareArenaPct: typeof item.hiveArenaSharePct === "number" ? item.hiveArenaSharePct : null,
+      shareArenaDelta7d:
+        typeof item.hiveArenaShareDelta7d === "number" ? item.hiveArenaShareDelta7d : null,
+      shareHistory: Array.isArray(item.hiveArenaShareHistory)
+        ? item.hiveArenaShareHistory
+        : undefined,
       rank: typeof item.hiveRank === "number" ? item.hiveRank : idx + 1,
       rankArena: typeof item.hiveArenaRank === "number" ? item.hiveArenaRank : null,
       pillars,
@@ -218,7 +237,9 @@ export function WiggleDataProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(() => {
     try {
       sessionStorage.removeItem("wr_live_hive_index_v6");
-    } catch {}
+    } catch {
+      // ignore storage errors
+    }
     setNonce((n) => n + 1);
   }, []);
 
@@ -300,9 +321,7 @@ export function WiggleDataProvider({ children }: { children: ReactNode }) {
   const getEntity = useCallback(
     (slugOrId: string) => {
       const needle = String(slugOrId || "").toLowerCase();
-      return entities.find(
-        (e) => e.slug.toLowerCase() === needle || e.id.toLowerCase() === needle,
-      );
+      return entities.find((e) => e.slug.toLowerCase() === needle || e.id.toLowerCase() === needle);
     },
     [entities],
   );

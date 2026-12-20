@@ -92,7 +92,9 @@ const DOMAIN_MAP: Array<[RegExp, string]> = [
 const wikiCache = new Map<string, string | null>();
 const inflight = new Map<string, Promise<string | null>>();
 
-function getDomainForEntity(entity: Pick<Entity, "name" | "slug" | "type" | "aliases">): string | null {
+function getDomainForEntity(
+  entity: Pick<Entity, "name" | "slug" | "type" | "aliases">,
+): string | null {
   if (entity.type === "Person") return null;
   const haystacks = [entity.name, entity.slug, ...(entity.aliases ?? [])].filter(Boolean);
   for (const text of haystacks) {
@@ -103,7 +105,9 @@ function getDomainForEntity(entity: Pick<Entity, "name" | "slug" | "type" | "ali
   return null;
 }
 
-function getWikipediaSlug(entity: Pick<Entity, "wikipediaArticle" | "wikipediaUrl" | "name">): string | null {
+function getWikipediaSlug(
+  entity: Pick<Entity, "wikipediaArticle" | "wikipediaUrl" | "name">,
+): string | null {
   if (entity.wikipediaArticle) return entity.wikipediaArticle;
   if (entity.wikipediaUrl) {
     const match = entity.wikipediaUrl.match(/\/wiki\/([^?#]+)/);
@@ -113,7 +117,10 @@ function getWikipediaSlug(entity: Pick<Entity, "wikipediaArticle" | "wikipediaUr
 }
 
 export function getSyncEntityLogoUrl(
-  entity: Pick<Entity, "id" | "name" | "slug" | "type" | "aliases" | "wikipediaArticle" | "wikipediaUrl">,
+  entity: Pick<
+    Entity,
+    "id" | "name" | "slug" | "type" | "aliases" | "wikipediaArticle" | "wikipediaUrl"
+  >,
 ): string | null {
   const domain = getDomainForEntity(entity);
   if (domain) {
@@ -141,7 +148,10 @@ export function getSyncEntityLogoUrl(
 }
 
 export async function resolveEntityLogoUrl(
-  entity: Pick<Entity, "id" | "name" | "slug" | "type" | "aliases" | "wikipediaArticle" | "wikipediaUrl">,
+  entity: Pick<
+    Entity,
+    "id" | "name" | "slug" | "type" | "aliases" | "wikipediaArticle" | "wikipediaUrl"
+  >,
 ): Promise<string | null> {
   const sync = getSyncEntityLogoUrl(entity);
   if (sync) return sync;

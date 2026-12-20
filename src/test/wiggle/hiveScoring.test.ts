@@ -11,6 +11,7 @@ import {
   buildHiveHistory,
   computeHiveDelta7d,
   computeHiveShares,
+  applyFixedUniverseShares,
   selectTopHiveDrivers,
   toPublicHiveResult,
   type ParsedNewsItem,
@@ -435,6 +436,81 @@ describe("Hive v2 quality-over-quantity scoring methodology", () => {
     expect(q).toContain("-mouse");
     expect(q).toContain("-sql");
 
-    expect(computeContextualRelevance("Anysphere raises funding for AI editor", "Cursor", ["Anysphere"])).toBeGreaterThanOrEqual(0.9);
+    expect(
+      computeContextualRelevance("Anysphere raises funding for AI editor", "Cursor", ["Anysphere"]),
+    ).toBeGreaterThanOrEqual(0.9);
+  });
+
+  it("computes Attention Share per arena summing to 100% (±0.1) with 7d pp delta and snapshot history", () => {
+    const makeItem = (
+      topic: string,
+      arena: string,
+      hive: number,
+      histScores: number[],
+    ): HiveScoreResult => ({
+      topic,
+      arena,
+      hive,
+      tier: hive >= 80 ? "Surging" : "Hot",
+      delta7d: histScores.length >= 8 ? hive - histScores[histScores.length - 8]! : 0,
+      sharePct: null,
+      rank: null,
+      quality: { signalToNoise: 0.9, voiceBreadth: 0.8, duplicatesFiltered: 0 },
+      pillars: { news: hive, youtube: hive, wikipedia: hive, search: hive, discussion: null },
+      details: {
+        news24h: 10,
+        news7d: 40,
+        uniquePublishers: 8,
+        tier1Publishers: 4,
+        youtubeWeeklyViews: 100000,
+        youtubeVideosFound: 5,
+        uniqueChannels: 5,
+        verifiedChannels: 3,
+        wikiDailyViews: 5000,
+        wikiVelocity7dPct: 12,
+        discussionStories: 4,
+        trendingMatch: true,
+      },
+      history: histScores.map((h, i) => ({
+        date: `2026-12-0${i + 1}`,
+        hive: h,
+        wikiViews: 5000,
+        newsCount: 5,
+      })),
+      historySource: "snapshots",
+      updatedAt: "2026-12-08T12:00:00Z",
+    });
+
+    // Tech arena: Alpha rises slightly (+4 Hive) while Beta surges (+30 Hive), so Alpha's Attention Share drops
+    const scored: Record<string, HiveScoreResult> = {
+      t1: makeItem("Alpha", "tech", 74, [70, 70, 70, 71, 72, 72, 73, 74]),
+      t2: makeItem("Beta", "tech", 90, [60, 62, 65, 70, 75, 80, 85, 90]),
+      t3: makeItem("Gamma", "tech", 55, [55, 55, 55, 55, 55, 55, 55, 55]),
+      p1: makeItem("Senators", "politics", 82, [80, 80, 81, 81, 81, 82, 82, 82]),
+      p2: makeItem("Parliament", "politics", 68, [70, 70, 69, 69, 69, 68, 68, 68]),
+    };
+    const arenaById = new Map([
+      ["t1", "tech"],
+      ["t2", "tech"],
+      ["t3", "tech"],
+      ["p1", "politics"],
+      ["p2", "politics"],
+    ]);
+
+    const enriched = applyFixedUniverseShares(scored, arenaById);
+    const techSum =
+      (enriched["t1"]?.shareArenaPct ?? 0) +
+      (enriched["t2"]?.shareArenaPct ?? 0) +
+      (enriched["t3"]?.shareArenaPct ?? 0);
+    const politicsSum = (enriched["p1"]?.shareArenaPct ?? 0) + (enriched["p2"]?.shareArenaPct ?? 0);
+
+    expect(Math.abs(techSum - 100)).toBeLessThanOrEqual(0.1);
+    expect(Math.abs(politicsSum - 100)).toBeLessThanOrEqual(0.1);
+
+    // Alpha's Hive Score rose (+4), yet its Attention Share fell because Beta surged faster
+    expect(enriched["t1"]?.delta7d).toBe(4);
+    expect(enriched["t1"]?.shareArenaDelta7d).toBeLessThan(0);
+    expect(enriched["t2"]?.shareArenaDelta7d).toBeGreaterThan(0);
+    expect(enriched["t1"]?.shareArenaHistory?.length).toBe(8);
   });
 });

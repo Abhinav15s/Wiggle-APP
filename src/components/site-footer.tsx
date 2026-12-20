@@ -11,7 +11,8 @@ export function SiteFooter() {
           <span className="eyebrow mr-2 rounded-sm bg-signal px-1.5 py-0.5 text-signal-foreground">
             {isLive ? "Live index" : "Tracking"}
           </span>
-          Scored from public Google News, YouTube, Wikipedia readership, Google search, and Hacker News.
+          Scored from public Google News, YouTube, Wikipedia readership, Google search, and Hacker
+          News.
         </p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <span className="num text-xs">{snapshotLabel}</span>

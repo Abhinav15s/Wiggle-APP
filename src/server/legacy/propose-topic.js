@@ -1,9 +1,9 @@
 // =========================================================================
 // WIGGLE ROOM: TOPIC PROPOSAL & VERIFICATION PIPELINE
-// Server-side endpoint for proposing and auto-verifying Mindshare attention topics
+// Server-side endpoint for proposing and auto-verifying Attention Share attention topics
 // =========================================================================
 
-import { fetchMindshareIndex, ATTENTION_CONFIG } from "./_lib/attention.js";
+import { fetchAttentionIndex, ATTENTION_CONFIG } from "./_lib/attention.js";
 
 export const PROPOSAL_CONFIG = {
   MAX_PROPOSALS_PER_DAY: 5,
@@ -211,10 +211,10 @@ export default async function handler(req, res, supabase) {
     // If table not yet migrated, continue
   }
 
-  // 5. Step C: Durability check via fetchMindshareIndex
-  const mindshare = await fetchMindshareIndex(canonicalTitle);
+  // 5. Step C: Durability check via fetchAttentionIndex
+  const attention = await fetchAttentionIndex(canonicalTitle);
 
-  if (!mindshare) {
+  if (!attention) {
     return res.status(200).json({
       status: "rejected",
       reason: `Unable to retrieve verified readership metrics from Wikimedia for "${canonicalTitle}". The subject may be too new or lacking sufficient telemetry.`,
@@ -226,26 +226,26 @@ export default async function handler(req, res, supabase) {
     });
   }
 
-  if (mindshare.observedDays < ATTENTION_CONFIG.MIN_OBSERVED_DAYS) {
+  if (attention.observedDays < ATTENTION_CONFIG.MIN_OBSERVED_DAYS) {
     return res.status(200).json({
       status: "rejected",
-      reason: `Article has only ${mindshare.observedDays} days of recorded readership on Wikipedia (minimum ${ATTENTION_CONFIG.MIN_OBSERVED_DAYS} days required for durable topic tracking).`,
+      reason: `Article has only ${attention.observedDays} days of recorded readership on Wikipedia (minimum ${ATTENTION_CONFIG.MIN_OBSERVED_DAYS} days required for durable topic tracking).`,
       verification: {
         canonicalArticle: canonicalTitle,
-        observedDays: mindshare.observedDays,
+        observedDays: attention.observedDays,
         minObservedDaysRequired: ATTENTION_CONFIG.MIN_OBSERVED_DAYS,
         checkedAt: new Date().toISOString(),
       },
     });
   }
 
-  if (mindshare.avgDailyViews < ATTENTION_CONFIG.MIN_AVG_DAILY_VIEWS) {
+  if (attention.avgDailyViews < ATTENTION_CONFIG.MIN_AVG_DAILY_VIEWS) {
     return res.status(200).json({
       status: "rejected",
-      reason: `Average readership is ${mindshare.avgDailyViews.toLocaleString()} views/day (minimum ${ATTENTION_CONFIG.MIN_AVG_DAILY_VIEWS.toLocaleString()} views/day required for broad public mindshare).`,
+      reason: `Average readership is ${attention.avgDailyViews.toLocaleString()} views/day (minimum ${ATTENTION_CONFIG.MIN_AVG_DAILY_VIEWS.toLocaleString()} views/day required for broad public attention).`,
       verification: {
         canonicalArticle: canonicalTitle,
-        avgDailyViews: mindshare.avgDailyViews,
+        avgDailyViews: attention.avgDailyViews,
         minAvgDailyViewsRequired: ATTENTION_CONFIG.MIN_AVG_DAILY_VIEWS,
         checkedAt: new Date().toISOString(),
       },
@@ -292,10 +292,10 @@ export default async function handler(req, res, supabase) {
 
   const verificationPayload = {
     canonicalArticle: canonicalTitle,
-    observedDays: mindshare.observedDays,
-    avgDailyViews: mindshare.avgDailyViews,
-    latest7dMean: mindshare.latest7dMean,
-    peak90dMean: mindshare.peak90dMean,
+    observedDays: attention.observedDays,
+    avgDailyViews: attention.avgDailyViews,
+    latest7dMean: attention.latest7dMean,
+    peak90dMean: attention.peak90dMean,
     isHuman,
     wikidataId: wikibaseItem,
     durabilityPassed: true,
@@ -362,13 +362,13 @@ export default async function handler(req, res, supabase) {
     const signal7d = {
       title: `Where will public attention for ${displayName} sit on the Hive Index?`,
       slug: `${topicSlug}-hive-7d`,
-      description: `Public attention and hive mindshare benchmark for ${displayName} tracked on the 0–100 Hive Index.`,
+      description: `Public attention and hive attention benchmark for ${displayName} tracked on the 0–100 Hive Index.`,
       domain: "attention",
       observable_source: "wikipedia_pageviews",
       observable_ticker: canonicalTitle,
       observable_unit: "Index",
       forecast_horizon_days: 7,
-      current_value: mindshare.index,
+      current_value: attention.index,
       current_value_updated_at: now,
       status: "active",
       created_at: now,
@@ -380,13 +380,13 @@ export default async function handler(req, res, supabase) {
     const signal14d = {
       title: `Where will public attention for ${displayName} sit on the Hive Index?`,
       slug: `${topicSlug}-hive-14d`,
-      description: `Public attention and hive mindshare benchmark for ${displayName} tracked on the 0–100 Hive Index.`,
+      description: `Public attention and hive attention benchmark for ${displayName} tracked on the 0–100 Hive Index.`,
       domain: "attention",
       observable_source: "wikipedia_pageviews",
       observable_ticker: canonicalTitle,
       observable_unit: "Index",
       forecast_horizon_days: 14,
-      current_value: mindshare.index,
+      current_value: attention.index,
       current_value_updated_at: now,
       status: "active",
       created_at: now,
@@ -406,10 +406,10 @@ export default async function handler(req, res, supabase) {
         createdSignals.push(...upsertedSignals);
 
         // Backfill 90 days of authentic daily snapshots into signal_snapshots
-        if (Array.isArray(mindshare.dailyHistory) && mindshare.dailyHistory.length > 0) {
+        if (Array.isArray(attention.dailyHistory) && attention.dailyHistory.length > 0) {
           const snapshotRows = [];
           for (const sig of upsertedSignals) {
-            for (const pt of mindshare.dailyHistory) {
+            for (const pt of attention.dailyHistory) {
               snapshotRows.push({
                 signal_id: sig.id,
                 value: pt.index,
@@ -436,7 +436,7 @@ export default async function handler(req, res, supabase) {
     status: finalStatus,
     topic: createdTopic,
     signals: createdSignals,
-    mindshareIndex: mindshare.index,
+    attentionIndex: attention.index,
     reason: reviewReason || "Automatically listed and ready for forecasting.",
     verification: verificationPayload,
   });

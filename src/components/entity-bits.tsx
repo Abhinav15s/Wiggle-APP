@@ -26,11 +26,20 @@ export function arenaBg(arena: Arena) {
 }
 
 function initials(name: string) {
-  const words = name.replace(/^The /, "").split(/[\s-]+/).filter((w) => /^[A-Za-z0-9]/.test(w));
+  const words = name
+    .replace(/^The /, "")
+    .split(/[\s-]+/)
+    .filter((w) => /^[A-Za-z0-9]/.test(w));
   return ((words[0]?.[0] ?? "") + (words[1]?.[0] ?? "")).toUpperCase() || "WR";
 }
 
-export function EntityAvatar({ entity, size = "md" }: { entity: Entity; size?: "sm" | "md" | "lg" }) {
+export function EntityAvatar({
+  entity,
+  size = "md",
+}: {
+  entity: Entity;
+  size?: "sm" | "md" | "lg";
+}) {
   const sizes = { sm: "size-8 text-xs", md: "size-10 text-sm", lg: "size-20 text-3xl" };
   const padding = { sm: "p-1", md: "p-1.5", lg: "p-2.5" };
   const syncUrl = getSyncEntityLogoUrl(entity);
@@ -53,7 +62,15 @@ export function EntityAvatar({ entity, size = "md" }: { entity: Entity; size?: "
     return () => {
       alive = false;
     };
-  }, [entity.id, entity.name, entity.slug, entity.type, entity.wikipediaArticle, entity.wikipediaUrl, syncUrl]);
+  }, [
+    entity.id,
+    entity.name,
+    entity.slug,
+    entity.type,
+    entity.wikipediaArticle,
+    entity.wikipediaUrl,
+    syncUrl,
+  ]);
 
   if (logoUrl && !failed) {
     const isPerson = entity.type === "Person";
@@ -94,14 +111,27 @@ export function EntityAvatar({ entity, size = "md" }: { entity: Entity; size?: "
 
 export function ArenaTag({ arena }: { arena: Arena }) {
   return (
-    <span className={cn("eyebrow inline-flex items-center gap-1.5", ARENA_TEXT[arena] ?? "text-arena-business")}>
+    <span
+      className={cn(
+        "eyebrow inline-flex items-center gap-1.5",
+        ARENA_TEXT[arena] ?? "text-arena-business",
+      )}
+    >
       <span className={cn("size-1.5 rounded-full", arenaBg(arena))} />
       {arena}
     </span>
   );
 }
 
-export function Delta({ value, suffix = "", className }: { value: number; suffix?: string; className?: string }) {
+export function Delta({
+  value,
+  suffix = "",
+  className,
+}: {
+  value: number;
+  suffix?: string;
+  className?: string;
+}) {
   const Icon = value > 0 ? ArrowUpRight : value < 0 ? ArrowDownRight : Minus;
   return (
     <span
@@ -119,20 +149,57 @@ export function Delta({ value, suffix = "", className }: { value: number; suffix
   );
 }
 
-export function HiveScore({ value, size = "md", className }: { value: number; size?: "md" | "lg"; className?: string }) {
+export function HiveScore({
+  value,
+  size = "md",
+  className,
+}: {
+  value: number;
+  size?: "md" | "lg";
+  className?: string;
+}) {
   return (
     <span className={cn("inline-flex items-baseline gap-1.5 whitespace-nowrap", className)}>
-      <span className={cn("num font-medium leading-none text-signal", size === "lg" ? "text-4xl" : "text-2xl")}>{value}</span>
+      <span
+        className={cn(
+          "num font-medium leading-none text-signal",
+          size === "lg" ? "text-4xl" : "text-2xl",
+        )}
+      >
+        {value}
+      </span>
       <span className="num text-xs text-muted-foreground">/100 · {hiveLevel(value)}</span>
     </span>
   );
 }
 
-export function Sparkline({ data, up, className }: { data: number[]; up: boolean; className?: string }) {
+export function Sparkline({
+  data,
+  up,
+  className,
+}: {
+  data: number[];
+  up: boolean;
+  className?: string;
+}) {
   if (!data || data.length < 2) {
     return (
-      <svg viewBox="0 0 100 28" preserveAspectRatio="none" className={cn("h-7 w-24", className)} aria-hidden="true">
-        <line x1="0" y1="14" x2="100" y2="14" strokeWidth="1.25" strokeDasharray="3 3" className="stroke-border" vectorEffect="non-scaling-stroke" />
+      <svg
+        viewBox="0 0 100 28"
+        preserveAspectRatio="none"
+        className={cn("h-7 w-24", className)}
+        aria-hidden="true"
+      >
+        <line
+          x1="0"
+          y1="14"
+          x2="100"
+          y2="14"
+          strokeWidth="1.25"
+          strokeDasharray="3 3"
+          className="stroke-border"
+          vectorEffect="non-scaling-stroke"
+        />
       </svg>
     );
   }
@@ -140,10 +207,18 @@ export function Sparkline({ data, up, className }: { data: number[]; up: boolean
   const max = Math.max(...data);
   const span = max - min || 1;
   const pts = data
-    .map((v, i) => `${((i / (data.length - 1)) * 100).toFixed(1)},${(28 - ((v - min) / span) * 24 - 2).toFixed(1)}`)
+    .map(
+      (v, i) =>
+        `${((i / (data.length - 1)) * 100).toFixed(1)},${(28 - ((v - min) / span) * 24 - 2).toFixed(1)}`,
+    )
     .join(" ");
   return (
-    <svg viewBox="0 0 100 28" preserveAspectRatio="none" className={cn("h-7 w-24", className)} aria-hidden="true">
+    <svg
+      viewBox="0 0 100 28"
+      preserveAspectRatio="none"
+      className={cn("h-7 w-24", className)}
+      aria-hidden="true"
+    >
       <polyline
         points={pts}
         fill="none"
@@ -163,7 +238,12 @@ const STATUS_STYLE: Record<Status, string> = {
 
 export function StatusBadge({ status }: { status: Status }) {
   return (
-    <span className={cn("eyebrow inline-flex shrink-0 items-center rounded-sm border px-1.5 py-0.5", STATUS_STYLE[status])}>
+    <span
+      className={cn(
+        "eyebrow inline-flex shrink-0 items-center rounded-sm border px-1.5 py-0.5",
+        STATUS_STYLE[status],
+      )}
+    >
       {status}
     </span>
   );
@@ -177,10 +257,22 @@ const KIND_STYLE: Record<EventKind, string> = {
 };
 
 export function KindBadge({ kind }: { kind: EventKind }) {
-  return <span className={cn("eyebrow inline-flex shrink-0 rounded-sm px-1.5 py-0.5", KIND_STYLE[kind])}>{kind}</span>;
+  return (
+    <span className={cn("eyebrow inline-flex shrink-0 rounded-sm px-1.5 py-0.5", KIND_STYLE[kind])}>
+      {kind}
+    </span>
+  );
 }
 
-export function WatchButton({ slug, name, compact = false }: { slug: string; name: string; compact?: boolean }) {
+export function WatchButton({
+  slug,
+  name,
+  compact = false,
+}: {
+  slug: string;
+  name: string;
+  compact?: boolean;
+}) {
   const { isWatched, toggle } = useWatchlist();
   const watched = isWatched(slug);
   const Icon = watched ? BookmarkCheck : Bookmark;
@@ -204,19 +296,33 @@ export function WatchButton({ slug, name, compact = false }: { slug: string; nam
 
 export function EntityLink({ entity, showRole = true }: { entity: Entity; showRole?: boolean }) {
   return (
-    <Link to="/entities/$slug" params={{ slug: entity.slug }} className="group flex min-w-0 items-center gap-3">
+    <Link
+      to="/entities/$slug"
+      params={{ slug: entity.slug }}
+      className="group flex min-w-0 items-center gap-3"
+    >
       <EntityAvatar entity={entity} />
       <span className="min-w-0">
         <span className="block truncate font-medium group-hover:underline group-hover:underline-offset-4">
           {entity.name}
         </span>
-        {showRole && <span className="block truncate text-xs text-muted-foreground">{entity.role}</span>}
+        {showRole && (
+          <span className="block truncate text-xs text-muted-foreground">{entity.role}</span>
+        )}
       </span>
     </Link>
   );
 }
 
-export function PageHeading({ eyebrow, title, intro }: { eyebrow: string; title: string; intro: string }) {
+export function PageHeading({
+  eyebrow,
+  title,
+  intro,
+}: {
+  eyebrow: string;
+  title: string;
+  intro: string;
+}) {
   return (
     <div className="border-b">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">

@@ -43,7 +43,9 @@ const TYPES: EntityType[] = ["Person", "Organisation"];
 const chip = (on: boolean) =>
   cn(
     "shrink-0 rounded-md border px-3 py-1.5 text-sm transition-colors",
-    on ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground",
+    on
+      ? "border-primary bg-primary text-primary-foreground"
+      : "bg-card text-muted-foreground hover:text-foreground",
   );
 
 interface Filters {
@@ -108,20 +110,37 @@ function Directory() {
             />
           </div>
           <div className="flex gap-1.5 overflow-x-auto" aria-label="Arena">
-            <Link to="/entities" search={clean({ ...cur, arena: undefined })} className={chip(!arena)}>
+            <Link
+              to="/entities"
+              search={clean({ ...cur, arena: undefined })}
+              className={chip(!arena)}
+            >
               All arenas
             </Link>
             {ARENAS.map((a) => (
-              <Link key={a} to="/entities" search={clean({ ...cur, arena: a })} className={chip(arena === a)}>
+              <Link
+                key={a}
+                to="/entities"
+                search={clean({ ...cur, arena: a })}
+                className={chip(arena === a)}
+              >
                 {a}
               </Link>
             ))}
           </div>
           <div className="flex gap-1.5 lg:ml-auto" aria-label="Type">
-            <Link to="/entities" search={clean({ ...cur, type: undefined })} className={chip(!type)}>
+            <Link
+              to="/entities"
+              search={clean({ ...cur, type: undefined })}
+              className={chip(!type)}
+            >
               Everyone
             </Link>
-            <Link to="/entities" search={clean({ ...cur, type: "Person" })} className={chip(type === "Person")}>
+            <Link
+              to="/entities"
+              search={clean({ ...cur, type: "Person" })}
+              className={chip(type === "Person")}
+            >
               People
             </Link>
             <Link

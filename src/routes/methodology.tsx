@@ -27,14 +27,14 @@ export const Route = createFileRoute("/methodology")({
 
 const METRICS = [
   {
-    name: "Hive score",
-    what: "How much online attention one person or organisation is getting right now, from 0 to 100. 80+ is Surging, 60+ Hot, 40+ Steady, below 40 Quiet.",
-    example: "86 / 100 · Surging",
+    name: "Hive Score",
+    what: "Absolute online attention for one person or organisation right now, from 0 to 100. 80+ is Surging, 60+ Hot, 40+ Steady, below 40 Quiet.",
+    example: "85 / 100 · +14 pts · 7d",
   },
   {
-    name: "7-day change",
-    what: "How many Hive points the score has moved against a week ago.",
-    example: "+14",
+    name: "Attention Share",
+    what: "Percentage of tracked attention within the entity's arena, computed server-side against the full fixed arena list so all entities in an arena sum to 100%. Hive Score and Attention Share can move in opposite directions — an entity's Hive Score can rise while its Attention Share falls if rival entities in the same arena grew faster. 7-day share change is measured in percentage points (pp).",
+    example: "31.4% of Tech & AI · -0.8 pp · 7d",
   },
 ];
 

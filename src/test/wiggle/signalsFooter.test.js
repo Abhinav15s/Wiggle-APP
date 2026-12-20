@@ -100,7 +100,7 @@ describe("Signals footer", () => {
   it("states the standing disclaimer and current year", () => {
     const view = renderFooter();
 
-    expect(view.getByText(/internet attention and mindshare trends/)).toBeInTheDocument();
+    expect(view.getByText(/internet attention and Hive trends/)).toBeInTheDocument();
     expect(view.getByText(/investment, legal, or medical advice/)).toBeInTheDocument();
     expect(
       view.getByText(new RegExp(`© ${new Date().getFullYear()} Wiggle Room`)),

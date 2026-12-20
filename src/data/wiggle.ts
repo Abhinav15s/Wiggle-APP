@@ -99,6 +99,8 @@ export interface Entity {
   delta7d: number;
   sharePct: number | null;
   shareArenaPct: number | null;
+  shareArenaDelta7d: number | null;
+  shareHistory?: number[] | undefined;
   rank: number;
   rankArena: number | null;
   pillars: Pillars;
@@ -145,7 +147,9 @@ export interface ChangeEvent {
 }
 
 export function normalizeArena(raw?: string | null): Arena {
-  const key = String(raw || "").trim().toLowerCase();
+  const key = String(raw || "")
+    .trim()
+    .toLowerCase();
   if (key === "politics") return "Politics";
   if (key === "culture" || key === "attention") return "Culture";
   if (key === "macro" || key === "economics" || key === "business" || key === "business_macro") {
@@ -203,6 +207,8 @@ export const INITIAL_REAL_ENTITIES: Entity[] = (CURATED_ENTITIES as SeedEntity[]
       delta7d: 0,
       sharePct: null,
       shareArenaPct: null,
+      shareArenaDelta7d: null,
+      shareHistory: undefined,
       rank: index + 1,
       rankArena: null,
       pillars: { news: null, youtube: null, wikipedia: null, search: null, discussion: null },
@@ -228,7 +234,9 @@ export const relationships: Relationship[] = [];
 export const events: ChangeEvent[] = [];
 
 export const getEntity = (slug: string): Entity | undefined =>
-  entities.find((e) => e.slug.toLowerCase() === slug.toLowerCase() || e.id.toLowerCase() === slug.toLowerCase());
+  entities.find(
+    (e) => e.slug.toLowerCase() === slug.toLowerCase() || e.id.toLowerCase() === slug.toLowerCase(),
+  );
 
 export const relationshipsFor = (slug: string): Relationship[] =>
   relationships.filter((r) => r.from === slug || r.to === slug);
@@ -236,8 +244,7 @@ export const relationshipsFor = (slug: string): Relationship[] =>
 export const otherEnd = (r: Relationship, slug: string): string =>
   r.from === slug ? r.to : r.from;
 
-export const eventsFor = (slug: string): ChangeEvent[] =>
-  events.filter((e) => e.entity === slug);
+export const eventsFor = (slug: string): ChangeEvent[] => events.filter((e) => e.entity === slug);
 
 export const formatDay = (iso: string): string => {
   const d = new Date(iso.includes("T") ? iso : `${iso}T00:00:00Z`);
@@ -254,7 +261,11 @@ export const PILLAR_LABELS: { key: keyof Pillars; label: string; note: string }[
 ];
 
 export const INFLUENCE_LABELS: { key: keyof Influence; label: string; note: string }[] = [
-  { key: "institutional", label: "Institutional", note: "Public office, committees and statutory roles" },
+  {
+    key: "institutional",
+    label: "Institutional",
+    note: "Public office, committees and statutory roles",
+  },
   { key: "financial", label: "Financial", note: "Capital allocation, ownership and market reach" },
   { key: "media", label: "Media", note: "Publishing, broadcasting and editorial reach" },
   { key: "cultural", label: "Cultural", note: "Public debate, entertainment and social reach" },

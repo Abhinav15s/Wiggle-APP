@@ -55,7 +55,9 @@ export function SiteHeader() {
         >
           <Bookmark className="size-4" aria-hidden="true" />
           Watchlist
-          <span className="num rounded-sm bg-primary px-1.5 text-xs text-primary-foreground">{slugs.length}</span>
+          <span className="num rounded-sm bg-primary px-1.5 text-xs text-primary-foreground">
+            {slugs.length}
+          </span>
         </Link>
       </div>
       <nav className="flex gap-1 overflow-x-auto border-t px-3 py-1.5 md:hidden" aria-label="Main">

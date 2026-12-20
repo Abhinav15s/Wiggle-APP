@@ -7,7 +7,7 @@ const METRICS = [
     example: "Hive 85/100",
   },
   {
-    name: "Mindshare %",
+    name: "Attention Share",
     what: "Fixed-universe share of tracked attention, both within an arena (e.g. Tech & AI) and across all tracked entities. Shares sum to 100%.",
     example: "7.0% of Tech & AI",
   },
@@ -81,7 +81,7 @@ export default function MethodologyContent({ compact = false }: { compact?: bool
           </table>
         </div>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          <strong className="text-foreground">What the denominator is:</strong> Mindshare % is
+          <strong className="text-foreground">What the denominator is:</strong> Attention Share is
           computed server-side against the fixed active entity registry—both across all tracked
           entities and within each arena—so percentages never shift when you search or sort. Ties
           break deterministically by Hive score, then 7-day change, then alphabetically by entity
@@ -119,7 +119,7 @@ export default function MethodologyContent({ compact = false }: { compact?: bool
           <p>
             <strong className="text-foreground">Snapshot cadence:</strong> Automated background
             snapshots run every <strong className="text-foreground">4 hours</strong> to record Hive
-            scores, pillar breakdowns, and fixed-universe mindshare shares.
+            scores, pillar breakdowns, and fixed-universe attention shares.
           </p>
           <p>
             <strong className="text-foreground">Measured vs. modelled history:</strong> Scheduled
@@ -137,7 +137,7 @@ export default function MethodologyContent({ compact = false }: { compact?: bool
         <ul className="divide-y rounded-md border bg-card text-sm text-muted-foreground">
           <li className="p-4 leading-relaxed">
             <strong className="text-foreground">No X (Twitter), TikTok, or Instagram yet:</strong>{" "}
-            Short-form social and real-time X posts are not yet indexed; mindshare reflects open web
+            Short-form social and real-time X posts are not yet indexed; attention reflects open web
             news, YouTube, Wikipedia, Google search signals, and Hacker News.
           </li>
           <li className="p-4 leading-relaxed">

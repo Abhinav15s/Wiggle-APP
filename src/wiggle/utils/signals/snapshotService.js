@@ -151,7 +151,7 @@ export async function captureSignalSnapshots(signals) {
         live = await fetchWikimediaQuote(signal.observableTicker, signal.id);
       }
       if (live && live.price > 0) {
-        // Protect 0–100 Mindshare Index from being overwritten by raw daily pageviews
+        // Protect 0–100 Attention Share Index from being overwritten by raw daily pageviews
         const isIndexSignal = signal.observableUnit === "Index" || signal.domain === "attention";
         const displayValue = isIndexSignal ? (signal.currentValue ?? live.price) : live.price;
         const newSnapshot = {

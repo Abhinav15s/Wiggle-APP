@@ -20,7 +20,7 @@ export const ScoringMethodologyModal = ({ isOpen, onClose }) => {
 
   return (
     <EditorialDialog
-      title="How Hive & Mindshare Work"
+      title="How Hive & Attention Share Work"
       eyebrow="WIGGLE ROOM / METHODOLOGY"
       description="Pillar weights, fixed-universe share math, update cadence, and coverage limitations."
       onClose={onClose}

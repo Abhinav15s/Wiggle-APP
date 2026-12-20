@@ -511,6 +511,11 @@ export function mergeLiveSignalData(signals, { quotes, telemetry, marketOdds, hi
         hiveSharePct: typeof hiveItem.sharePct === "number" ? hiveItem.sharePct : null,
         hiveArenaSharePct:
           typeof hiveItem.shareArenaPct === "number" ? hiveItem.shareArenaPct : null,
+        hiveArenaShareDelta7d:
+          typeof hiveItem.shareArenaDelta7d === "number" ? hiveItem.shareArenaDelta7d : null,
+        hiveArenaShareHistory: Array.isArray(hiveItem.shareArenaHistory)
+          ? hiveItem.shareArenaHistory
+          : undefined,
         hiveRank: typeof hiveItem.rank === "number" ? hiveItem.rank : null,
         hiveArenaRank: typeof hiveItem.rankArena === "number" ? hiveItem.rankArena : null,
         hiveArenaCount: typeof hiveItem.arenaCount === "number" ? hiveItem.arenaCount : null,

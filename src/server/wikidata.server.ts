@@ -56,17 +56,24 @@ type WikidataEntityRaw = {
   sitelinks?: Record<string, { title?: string }>;
 };
 
-function firstStringClaim(claims: Record<string, ClaimSnak[]> | undefined, prop: string): string | undefined {
+function firstStringClaim(
+  claims: Record<string, ClaimSnak[]> | undefined,
+  prop: string,
+): string | undefined {
   const list = claims?.[prop];
   if (!Array.isArray(list) || list.length === 0) return undefined;
   const val = list[0]?.mainsnak?.datavalue?.value;
   return typeof val === "string" && val.trim() ? val.trim() : undefined;
 }
 
-function firstTimeClaim(claims: Record<string, ClaimSnak[]> | undefined, prop: string): string | undefined {
+function firstTimeClaim(
+  claims: Record<string, ClaimSnak[]> | undefined,
+  prop: string,
+): string | undefined {
   const list = claims?.[prop];
   if (!Array.isArray(list) || list.length === 0) return undefined;
-  const val = list[0]?.mainsnak?.datavalue?.value as { time?: string; precision?: number } | undefined;
+  const val = list[0]?.mainsnak?.datavalue?.value as
+    { time?: string; precision?: number } | undefined;
   const raw = val?.time;
   if (!raw) return undefined;
   const match = raw.match(/^[+-]?(\d{4})-(\d{2})-(\d{2})/);
@@ -77,7 +84,11 @@ function firstTimeClaim(claims: Record<string, ClaimSnak[]> | undefined, prop: s
   return `${year}-${month}-${day}`;
 }
 
-function entityIdClaims(claims: Record<string, ClaimSnak[]> | undefined, prop: string, limit = 3): string[] {
+function entityIdClaims(
+  claims: Record<string, ClaimSnak[]> | undefined,
+  prop: string,
+  limit = 3,
+): string[] {
   const list = claims?.[prop];
   if (!Array.isArray(list)) return [];
   const ids: string[] = [];
@@ -91,7 +102,9 @@ function entityIdClaims(claims: Record<string, ClaimSnak[]> | undefined, prop: s
   return ids;
 }
 
-async function fetchWikidataJson(params: Record<string, string>): Promise<{ entities?: Record<string, WikidataEntityRaw> } | null> {
+async function fetchWikidataJson(
+  params: Record<string, string>,
+): Promise<{ entities?: Record<string, WikidataEntityRaw> } | null> {
   const url = new URL(WIKIDATA_API);
   for (const [k, v] of Object.entries(params)) {
     url.searchParams.set(k, v);
@@ -157,7 +170,9 @@ export async function fetchWikidataProfile(input: {
     const entitiesObj = data?.entities;
     if (!entitiesObj) return null;
 
-    const entity = Object.values(entitiesObj).find((e) => e && !("missing" in e) && e.id && /^Q\d+$/.test(e.id));
+    const entity = Object.values(entitiesObj).find(
+      (e) => e && !("missing" in e) && e.id && /^Q\d+$/.test(e.id),
+    );
     if (!entity || !entity.id) {
       profileCache.set(cacheKey, { timestamp: Date.now(), profile: null });
       return null;

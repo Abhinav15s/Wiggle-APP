@@ -597,7 +597,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId, initial
               className="text-xs bg-transparent text-foreground pr-1 outline-none cursor-pointer"
             >
               <option value="share" className="bg-card text-foreground">
-                Mindshare %
+                Attention Share
               </option>
               <option value="hive" className="bg-card text-foreground">
                 Hive score

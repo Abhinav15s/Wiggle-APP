@@ -125,15 +125,7 @@ function SidePanel({
   );
 }
 
-function SideRow({
-  entity,
-  lead,
-  score,
-}: {
-  entity: Entity;
-  lead?: number;
-  score: boolean;
-}) {
+function SideRow({ entity, lead, score }: { entity: Entity; lead?: number; score: boolean }) {
   return (
     <li>
       <Link
@@ -152,7 +144,9 @@ function SideRow({
         </span>
         <span className="flex items-center gap-3">
           <Delta value={entity.delta7d} />
-          {score && <span className="num w-7 text-right font-medium text-signal">{entity.hive}</span>}
+          {score && (
+            <span className="num w-7 text-right font-medium text-signal">{entity.hive}</span>
+          )}
         </span>
       </Link>
     </li>
@@ -323,9 +317,7 @@ function Discover() {
           </section>
 
           <section aria-labelledby="board">
-            <p className="eyebrow text-muted-foreground">
-              Ranked by Hive score · {UNIVERSE_LABEL}
-            </p>
+            <p className="eyebrow text-muted-foreground">Ranked by Hive score · {UNIVERSE_LABEL}</p>
             <h2 id="board" className="font-display text-4xl">
               Hive leaderboard
             </h2>
@@ -367,11 +359,7 @@ function Discover() {
                         <Delta value={e.delta7d} />
                       </td>
                       <td className="px-4 py-2.5 text-right">
-                        <Sparkline
-                          data={e.history}
-                          up={e.delta7d >= 0}
-                          className="ml-auto w-20"
-                        />
+                        <Sparkline data={e.history} up={e.delta7d >= 0} className="ml-auto w-20" />
                       </td>
                       <td className="px-4 py-2.5">
                         <WatchButton slug={e.slug} name={e.name} compact />

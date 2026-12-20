@@ -448,7 +448,7 @@ export const ProposeTopicModal = ({
               <div className="flex items-baseline justify-between pt-1">
                 <div>
                   <span className="text-3xl font-semibold text-foreground">
-                    {result.mindshareIndex != null ? result.mindshareIndex.toFixed(1) : "—"}
+                    {result.attentionIndex != null ? result.attentionIndex.toFixed(1) : "—"}
                   </span>
                   <span className="text-xs text-muted-foreground ml-1">/ 100</span>
                 </div>
@@ -461,7 +461,7 @@ export const ProposeTopicModal = ({
               <div className="w-full bg-muted/5 h-2 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-primary rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(100, Math.max(0, result.mindshareIndex || 0))}%` }}
+                  style={{ width: `${Math.min(100, Math.max(0, result.attentionIndex || 0))}%` }}
                 />
               </div>
             </div>

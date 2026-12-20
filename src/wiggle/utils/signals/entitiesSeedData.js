@@ -46,8 +46,7 @@ export const CURATED_ENTITIES = [
     arena: "tech",
     wikipediaArticle: "Anthropic",
     aliases: ["Anthropic", "Claude"],
-    description:
-      "AI safety and research company behind the Claude family of language models.",
+    description: "AI safety and research company behind the Claude family of language models.",
     imageUrl:
       "https://images.unsplash.com/photo-1620712943543-bcc4688e7485?auto=format&fit=crop&w=600&q=80",
     avatarUrl:
@@ -84,8 +83,7 @@ export const CURATED_ENTITIES = [
     arena: "tech",
     wikipediaArticle: "Cursor_(code_editor)",
     aliases: ["Cursor", "Anysphere"],
-    description:
-      "AI-first code editor built by Anysphere for multi-file codebase engineering.",
+    description: "AI-first code editor built by Anysphere for multi-file codebase engineering.",
     imageUrl:
       "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=600&q=80",
     avatarUrl:
@@ -104,8 +102,7 @@ export const CURATED_ENTITIES = [
     ticker: "TSLA",
     wikipediaArticle: "Tesla,_Inc.",
     aliases: ["Tesla", "TSLA"],
-    description:
-      "Electric vehicle, utility energy storage, and autonomous robotics manufacturer.",
+    description: "Electric vehicle, utility energy storage, and autonomous robotics manufacturer.",
     imageUrl:
       "https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=600&q=80",
     avatarUrl:
@@ -142,8 +139,7 @@ export const CURATED_ENTITIES = [
     arena: "culture",
     wikipediaArticle: "Druski",
     aliases: ["Druski"],
-    description:
-      "American comedian, satirist, and creator behind Coulda Been Records.",
+    description: "American comedian, satirist, and creator behind Coulda Been Records.",
     imageUrl:
       "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Druski_Essence_Festival_of_Culture_2025_%28cropped%29.jpg/640px-Druski_Essence_Festival_of_Culture_2025_%28cropped%29.jpg",
     avatarUrl:
@@ -161,8 +157,7 @@ export const CURATED_ENTITIES = [
     arena: "tech",
     wikipediaArticle: "Rabbit_Inc.",
     aliases: ["Rabbit Inc", "Rabbit r1"],
-    description:
-      "Consumer AI hardware startup behind the r1 device and Large Action Model.",
+    description: "Consumer AI hardware startup behind the r1 device and Large Action Model.",
     imageUrl:
       "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=600&q=80",
     avatarUrl:

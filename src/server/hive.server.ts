@@ -42,6 +42,8 @@ export type HiveScoreResult = {
   delta7d: number;
   sharePct: number | null;
   shareArenaPct?: number | null;
+  shareArenaDelta7d?: number | null;
+  shareArenaHistory?: number[] | undefined;
   rank: number | null;
   rankArena?: number | null;
   arenaCount?: number | null;
@@ -77,6 +79,8 @@ export type PublicHiveScoreResult = {
   delta7d: number;
   sharePct: number | null;
   shareArenaPct?: number | null;
+  shareArenaDelta7d?: number | null;
+  shareArenaHistory?: number[] | undefined;
   rank: number | null;
   rankArena?: number | null;
   arenaCount?: number | null;
@@ -971,7 +975,7 @@ async function fetchNewsSignal(
         const source = item.sourceName || item.sourceDomain || "News";
         let cleanTitle = decodeHtmlEntities(item.title).trim();
         if (source && cleanTitle.endsWith(` - ${source}`)) {
-          cleanTitle = cleanTitle.slice(0, -(` - ${source}`.length)).trim();
+          cleanTitle = cleanTitle.slice(0, -` - ${source}`.length).trim();
         }
         return {
           title: cleanTitle,
@@ -1229,7 +1233,9 @@ async function fetchDiscussionSignal(
       author: hit.author || "",
       points: Number(hit.points) || 0,
       comments: Number(hit.num_comments) || 0,
-      url: hit.url || (hit.objectID ? `https://news.ycombinator.com/item?id=${hit.objectID}` : undefined),
+      url:
+        hit.url ||
+        (hit.objectID ? `https://news.ycombinator.com/item?id=${hit.objectID}` : undefined),
       publishedAtMs: typeof hit.created_at_i === "number" ? hit.created_at_i * 1000 : undefined,
     }));
     const scored = scoreDiscussionQuality(items, topic);
@@ -1514,6 +1520,8 @@ export function toPublicHiveResult(result: HiveScoreResult): PublicHiveScoreResu
     delta7d: result.delta7d,
     sharePct: result.sharePct,
     ...(result.shareArenaPct != null ? { shareArenaPct: result.shareArenaPct } : {}),
+    ...(result.shareArenaDelta7d != null ? { shareArenaDelta7d: result.shareArenaDelta7d } : {}),
+    ...(result.shareArenaHistory?.length ? { shareArenaHistory: result.shareArenaHistory } : {}),
     rank: result.rank,
     ...(result.rankArena != null ? { rankArena: result.rankArena } : {}),
     ...(result.arenaCount != null ? { arenaCount: result.arenaCount } : {}),
@@ -1709,7 +1717,7 @@ async function loadActiveRegistryEntities(): Promise<RegistryEntityEntry[]> {
   return [];
 }
 
-function applyFixedUniverseShares(
+export function applyFixedUniverseShares(
   scored: Record<string, HiveScoreResult>,
   arenaById: Map<string, string>,
 ): Record<string, HiveScoreResult> {
@@ -1727,15 +1735,72 @@ function applyFixedUniverseShares(
 
   const arenaSharesById = new Map<
     string,
-    { arena: string; shareArenaPct: number; rankArena: number; arenaCount: number }
+    {
+      arena: string;
+      shareArenaPct: number;
+      shareArenaDelta7d: number | null;
+      shareArenaHistory?: number[];
+      rankArena: number;
+      arenaCount: number;
+    }
   >();
   for (const [arena, group] of byArena.entries()) {
     const groupShares = computeHiveShares(group);
-    const arenaCount = Object.keys(group).length;
+    const groupIds = Object.keys(group);
+    const arenaCount = groupIds.length;
+
+    // 7-day baseline shares within the same fixed arena group
+    const baselineGroup: Record<string, { hive: number }> = {};
+    let hasBaseline = false;
+    for (const id of groupIds) {
+      const hist = group[id]?.history || [];
+      if (hist.length >= 2) hasBaseline = true;
+      const baselineIdx = Math.max(0, hist.length - 8);
+      const baselineHive = hist[baselineIdx]?.hive ?? group[id]?.hive ?? 0;
+      baselineGroup[id] = { hive: baselineHive };
+    }
+    const baselineShares = hasBaseline ? computeHiveShares(baselineGroup) : null;
+
+    // Snapshot-backed share history when entities in the arena have recorded snapshot points
+    const anySnapshotHistory = groupIds.some((id) => group[id]?.historySource === "snapshots");
+    const shareHistoryById = new Map<string, number[]>();
+    if (anySnapshotHistory) {
+      const dateSet = new Set<string>();
+      for (const id of groupIds) {
+        for (const pt of group[id]?.history || []) {
+          if (pt.date) dateSet.add(pt.date);
+        }
+      }
+      const dates = Array.from(dateSet).sort();
+      if (dates.length >= 2) {
+        const hiveByIdDate = new Map<string, Map<string, number>>();
+        for (const id of groupIds) {
+          hiveByIdDate.set(id, new Map((group[id]?.history || []).map((p) => [p.date, p.hive])));
+          shareHistoryById.set(id, []);
+        }
+        for (const date of dates) {
+          const dayGroup: Record<string, { hive: number }> = {};
+          for (const id of groupIds) {
+            dayGroup[id] = { hive: hiveByIdDate.get(id)?.get(date) ?? group[id]?.hive ?? 0 };
+          }
+          const dayShares = computeHiveShares(dayGroup);
+          for (const id of groupIds) {
+            shareHistoryById.get(id)!.push(dayShares[id]?.sharePct ?? 0);
+          }
+        }
+      }
+    }
+
     for (const [id, info] of Object.entries(groupShares)) {
+      const basePct = baselineShares?.[id]?.sharePct;
+      const shareArenaDelta7d =
+        typeof basePct === "number" ? Math.round((info.sharePct - basePct) * 10) / 10 : null;
+      const hist = shareHistoryById.get(id);
       arenaSharesById.set(id, {
         arena,
         shareArenaPct: info.sharePct,
+        shareArenaDelta7d,
+        ...(hist && hist.length >= 2 ? { shareArenaHistory: hist } : {}),
         rankArena: info.rank,
         arenaCount,
       });
@@ -1753,6 +1818,8 @@ function applyFixedUniverseShares(
       sharePct: overall?.sharePct ?? null,
       rank: overall?.rank ?? null,
       shareArenaPct: arenaInfo?.shareArenaPct ?? null,
+      shareArenaDelta7d: arenaInfo?.shareArenaDelta7d ?? null,
+      ...(arenaInfo?.shareArenaHistory ? { shareArenaHistory: arenaInfo.shareArenaHistory } : {}),
       rankArena: arenaInfo?.rankArena ?? null,
       arenaCount: arenaInfo?.arenaCount ?? null,
       totalCount,
@@ -1769,7 +1836,13 @@ async function loadStoredHiveSnapshots(): Promise<{
   let latestSnapshotAt: string | null = null;
 
   const ingestRows = (
-    rows: Array<{ topic_id: string; snapshot_date: string; hive: number; snapshot_at?: string; updated_at?: string }>,
+    rows: Array<{
+      topic_id: string;
+      snapshot_date: string;
+      hive: number;
+      snapshot_at?: string;
+      updated_at?: string;
+    }>,
   ) => {
     const perTopicDay = new Map<string, Map<string, number>>();
     for (const row of rows) {

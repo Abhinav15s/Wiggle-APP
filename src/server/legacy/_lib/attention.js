@@ -1,6 +1,6 @@
 // =========================================================================
-// WIGGLE ROOM: MINDSHARE ATTENTION TELEMETRY (SERVER-SIDE ONLY)
-// Computes 0–100 Mindshare Index from authentic Wikimedia Foundation Pageviews.
+// WIGGLE ROOM: ATTENTION SHARE ATTENTION TELEMETRY (SERVER-SIDE ONLY)
+// Computes 0–100 Attention Share Index from authentic Wikimedia Foundation Pageviews.
 //
 // Formula:
 //   0–100 index = (latest 7-day mean views / trailing 90-day peak of 7-day mean) * 100
@@ -25,7 +25,7 @@ function formatWikiTimestamp(d) {
 }
 
 /**
- * Computes authentic 0–100 Mindshare Index from trailing Wikimedia daily pageviews.
+ * Computes authentic 0–100 Attention Share Index from trailing Wikimedia daily pageviews.
  * Returns null on any network failure, invalid article, or insufficient data.
  * Zero-fabrication principle: Never invent or seed-fill missing data.
  *
@@ -39,7 +39,7 @@ function formatWikiTimestamp(d) {
  *   dailyHistory: Array<{ date: string, timestamp: string, views: number, index: number }>
  * } | null>}
  */
-export async function fetchMindshareIndex(article) {
+export async function fetchAttentionIndex(article) {
   if (!article || typeof article !== "string") return null;
 
   try {
@@ -61,7 +61,9 @@ export async function fetchMindshareIndex(article) {
     });
 
     if (!res.ok) {
-      console.warn(`[MindshareIndex] Wikimedia API returned status ${res.status} for "${article}"`);
+      console.warn(
+        `[Attention ShareIndex] Wikimedia API returned status ${res.status} for "${article}"`,
+      );
       return null;
     }
 
@@ -70,7 +72,7 @@ export async function fetchMindshareIndex(article) {
 
     if (!Array.isArray(items) || items.length < ATTENTION_CONFIG.ROLLING_WINDOW_DAYS) {
       console.warn(
-        `[MindshareIndex] Insufficient view items (${items?.length || 0}) for "${article}"`,
+        `[Attention ShareIndex] Insufficient view items (${items?.length || 0}) for "${article}"`,
       );
       return null;
     }
@@ -140,7 +142,7 @@ export async function fetchMindshareIndex(article) {
       dailyHistory,
     };
   } catch (err) {
-    console.warn(`[MindshareIndex] Fetch failure for "${article}":`, err.message);
+    console.warn(`[Attention ShareIndex] Fetch failure for "${article}":`, err.message);
     return null;
   }
 }

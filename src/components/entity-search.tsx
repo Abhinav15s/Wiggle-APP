@@ -29,7 +29,10 @@ export function EntitySearch() {
         void navigate({ to: "/entities", search: term ? { q: q.trim() } : {} });
       }}
     >
-      <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+      <Search
+        className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+        aria-hidden="true"
+      />
       <input
         type="search"
         value={q}

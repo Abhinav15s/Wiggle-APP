@@ -186,7 +186,7 @@ export default function SignalWorkspace({
         <div className="grid gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-2 lg:grid-cols-4">
           <div className="bg-card p-5">
             <div className="flex items-center justify-between gap-2">
-              <p className="eyebrow text-muted-foreground">Mindshare %</p>
+              <p className="eyebrow text-muted-foreground">Attention Share</p>
               <Link
                 to="/methodology"
                 className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-4"

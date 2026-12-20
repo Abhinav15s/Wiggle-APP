@@ -54,7 +54,7 @@ export function SignalsFooter() {
               </span>
             </span>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Public internet attention index tracking entity mindshare %, 7-day Hive score
+              Public internet attention index tracking entity attention %, 7-day Hive score
               changes, and linked coverage drivers across Tech &amp; AI, Politics, Culture,
               Economics, and Crypto.
             </p>
@@ -155,7 +155,7 @@ export function SignalsFooter() {
               © {new Date().getFullYear()} Wiggle Room · The attention index of the open internet.
             </p>
             <p>
-              Wiggle Room tracks public internet attention and mindshare trends for informational
+              Wiggle Room tracks public internet attention and Hive trends for informational
               and research purposes. Nothing here is investment, legal, or medical advice.
             </p>
           </div>

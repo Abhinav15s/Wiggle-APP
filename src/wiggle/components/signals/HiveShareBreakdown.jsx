@@ -515,8 +515,8 @@ export default function HiveShareBreakdown({
         <button
           type="button"
           onClick={() => onSelectSignal?.(signal)}
-          title={`${name} (${categoryNames[cat]}) · Rank #${rank} · Mindshare ${sharePct.toFixed(1)}% · Hive ${hive}/100 · ${delta >= 0 ? `+${delta}` : delta} Hive pts · 7d`}
-          aria-label={`${name} (${categoryNames[cat]}): Rank #${rank}, Mindshare ${sharePct.toFixed(1)}% ${shareUnit}, Hive ${hive}/100, ${delta >= 0 ? `+${delta}` : delta} Hive pts over 7d`}
+          title={`${name} (${categoryNames[cat]}) · Rank #${rank} · Hive ${hive}/100 · ${delta >= 0 ? `+${delta}` : delta} Hive pts · 7d`}
+          aria-label={`${name} (${categoryNames[cat]}): Rank #${rank}, Hive ${hive}/100, ${delta >= 0 ? `+${delta}` : delta} Hive pts over 7d`}
           style={{ borderLeftColor: arenaHex, borderLeftWidth: "3px" }}
           className={`group relative w-full h-full min-h-11 rounded-md border bg-card hover:border-foreground text-left transition-colors cursor-pointer overflow-hidden flex flex-col justify-between ${
             isMicro ? "p-1.5 gap-0.5" : "p-2.5 gap-1"
@@ -554,10 +554,7 @@ export default function HiveShareBreakdown({
 
           {isMicro ? (
             <div className="num text-[10px] leading-tight min-w-0">
-              <div className="text-foreground font-semibold truncate">
-                {sharePct.toFixed(1)}% <span className="font-normal text-muted-foreground">share</span>
-              </div>
-              <div className="text-muted-foreground truncate">Hive {hive}/100</div>
+              <div className="text-foreground font-semibold truncate">Hive {hive}/100</div>
             </div>
           ) : (
             <div className="space-y-0.5 min-w-0">
@@ -568,11 +565,9 @@ export default function HiveShareBreakdown({
                       isLarge ? "text-xl" : "text-xs"
                     }`}
                   >
-                    {sharePct.toFixed(1)}%
+                    Hive {hive}
                   </strong>
-                  <span className="text-[10px] text-muted-foreground truncate">
-                    {shareUnit}
-                  </span>
+                  <span className="text-[10px] text-muted-foreground truncate">/ 100</span>
                 </span>
                 {!isCompact && (
                   <span className="text-[10px] text-muted-foreground truncate hidden xl:inline">
@@ -615,7 +610,7 @@ export default function HiveShareBreakdown({
                 }`}
               />
               {freshness.state === "live"
-                ? "Live mindshare"
+                ? "Live attention"
                 : freshness.state === "stale"
                   ? "Stale snapshot"
                   : freshness.state === "syncing"
@@ -876,14 +871,14 @@ export default function HiveShareBreakdown({
             {/* 5. Treemap (left ~2/3) + Biggest Movers (right ~1/3) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
               <section
-                aria-label="Proportional mindshare treemap"
+                aria-label="Proportional attention treemap"
                 className="lg:col-span-8 rounded-md border bg-card p-4 flex flex-col"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
                   <div className="flex items-baseline gap-3">
                     <h2 className="font-display text-3xl leading-none text-foreground">
                       {selectedCat === "all"
-                        ? "Mindshare treemap"
+                        ? "Attention Share treemap"
                         : `${categoryNames[selectedCat]} treemap`}
                     </h2>
                     <Link
@@ -913,7 +908,7 @@ export default function HiveShareBreakdown({
                     <ul className="sr-only" aria-label="Treemap share values">
                       {treemapRows.map((row) => (
                         <li key={row.signal.id}>
-                          Rank #{row.rank} {row.name} ({categoryNames[row.cat]}): Mindshare{" "}
+                          Rank #{row.rank} {row.name} ({categoryNames[row.cat]}): Attention Share{" "}
                           {row.sharePct.toFixed(1)}% {row.shortDenom}, Hive {row.hive}/100, 7d change{" "}
                           {row.delta >= 0 ? `+${row.delta}` : row.delta} Hive pts.
                         </li>
@@ -1038,7 +1033,7 @@ export default function HiveShareBreakdown({
               <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
                 <div>
                   <p className="eyebrow text-muted-foreground">
-                    Ranked by mindshare · {totalRegistryCount} tracked entities
+                    Ranked by attention · {totalRegistryCount} tracked entities
                   </p>
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <h2 id="leaderboard-heading" className="font-display text-4xl text-foreground">
@@ -1085,7 +1080,7 @@ export default function HiveShareBreakdown({
                 >
                   <table className="wr-table w-full min-w-[680px] text-sm">
                     <caption className="sr-only">
-                      Ranked entity attention leaderboard showing mindshare percentage, 7-day Hive
+                      Ranked entity attention leaderboard showing attention percentage, 7-day Hive
                       change, and Hive score out of 100
                     </caption>
                     <thead>
@@ -1145,10 +1140,10 @@ export default function HiveShareBreakdown({
                           <button
                             type="button"
                             aria-description="Sortable"
-                            onClick={() => toggleSort("share", "Mindshare")}
+                            onClick={() => toggleSort("share", "Attention Share")}
                             className="wr-sort-btn"
                           >
-                            <span>Mindshare %</span>
+                            <span>Attention Share</span>
                             {renderSortIcon("share")}
                           </button>
                         </th>

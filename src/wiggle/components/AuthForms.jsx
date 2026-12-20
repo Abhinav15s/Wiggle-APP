@@ -76,7 +76,7 @@ export default function AuthForms({ mode, onClose, onSwitch, onSuccess }) {
             ? "Welcome back."
             : FEATURE_FORECASTING
               ? "Make your own call."
-              : "Track live mindshare."
+              : "Track live attention."
       }
       description={
         recovery
@@ -84,7 +84,7 @@ export default function AuthForms({ mode, onClose, onSwitch, onSuccess }) {
           : mode === "login"
             ? FEATURE_FORECASTING
               ? "Your watchlist. Your predictions. Your perspective."
-              : "Your watchlist. Your entities. Live mindshare."
+              : "Your watchlist. Your entities. Live attention."
             : FEATURE_FORECASTING
               ? "A point of view today. A track record tomorrow."
               : "Follow what the internet is paying attention to."

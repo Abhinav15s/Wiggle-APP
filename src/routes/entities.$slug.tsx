@@ -2,7 +2,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, Share2 } from "lucide-react";
 import { z } from "zod";
-import { PILLAR_LABELS, getEntity as getSeedEntity, hiveLevel, type WikidataProfile } from "@/data/wiggle";
+import {
+  PILLAR_LABELS,
+  getEntity as getSeedEntity,
+  hiveLevel,
+  type WikidataProfile,
+} from "@/data/wiggle";
 import { fetchEntityWikidata } from "@/lib/wikidata";
 import { fetchWikipediaSummary, type WikipediaSummary } from "@/lib/wikipedia";
 import { useWiggleData } from "@/lib/wiggle-data";
@@ -23,7 +28,11 @@ export const Route = createFileRoute("/entities/$slug")({
     const entity = getSeedEntity(params.slug);
     return entity
       ? { name: entity.name, role: entity.role, description: entity.description }
-      : { name: params.slug, role: "Entity", description: "Live attention profile on Wiggle Room." };
+      : {
+          name: params.slug,
+          role: "Entity",
+          description: "Live attention profile on Wiggle Room.",
+        };
   },
   head: ({ loaderData }) => {
     if (!loaderData) return { meta: [{ title: "Profile — Wiggle Room" }] };
@@ -88,6 +97,7 @@ function Profile() {
   const entity = getEntity(slug);
   const [wikidata, setWikidata] = useState<WikidataProfile | null>(null);
   const [wikiSummary, setWikiSummary] = useState<WikipediaSummary | null>(null);
+  const [historyMetric, setHistoryMetric] = useState<"hive" | "share">("hive");
 
   useEffect(() => {
     let alive = true;
@@ -117,9 +127,7 @@ function Profile() {
   if (!entity) {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
-        <h1 className="font-display text-5xl">
-          {loading ? "Loading entity…" : "No record found"}
-        </h1>
+        <h1 className="font-display text-5xl">{loading ? "Loading entity…" : "No record found"}</h1>
         <p className="mt-3 text-muted-foreground">
           {loading
             ? "Fetching live profile from the tracked registry."
@@ -202,13 +210,24 @@ function Profile() {
           </div>
 
           <div className="mt-8 grid gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Hive / 100" note="Intensity of measured attention">
+            <Stat
+              label="Hive Score"
+              note={`${hiveLevel(entity.hive)} · ${entity.delta7d >= 0 ? `+${entity.delta7d}` : entity.delta7d} pts · 7d`}
+            >
               <span className="text-signal">{entity.hive}</span>
+              <span className="ml-1 text-lg text-muted-foreground">/ 100</span>
             </Stat>
-            <Stat label="Right now" note="80+ Surging · 60+ Hot · 40+ Steady">
-              {hiveLevel(entity.hive)}
+            <Stat
+              label="Attention Share"
+              note={
+                entity.shareArenaDelta7d != null
+                  ? `of ${entity.arena} · ${entity.shareArenaDelta7d > 0 ? `+${entity.shareArenaDelta7d.toFixed(1)}` : entity.shareArenaDelta7d.toFixed(1)} pp · 7d`
+                  : `of ${entity.arena}`
+              }
+            >
+              {entity.shareArenaPct != null ? `${entity.shareArenaPct.toFixed(1)}%` : "—"}
             </Stat>
-            <Stat label="Hive pts · 7d" note="Change against a week ago">
+            <Stat label="Hive pts · 7d" note="Absolute attention change (7d)">
               <Delta value={entity.delta7d} className="text-4xl font-normal [&_svg]:size-7" />
             </Stat>
             <Stat label="Rank" note={`Of ${entities.length} tracked entities`}>
@@ -277,15 +296,53 @@ function Profile() {
               <section>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="font-display text-3xl">Attention history</h2>
-                  <span className="eyebrow text-muted-foreground">
-                    {entity.historySource === "snapshots" ? "Measured snapshots" : "Modelled history"}
-                  </span>
+                  <div className="flex items-center gap-3">
+                    {entity.shareHistory && entity.shareHistory.length >= 2 && (
+                      <div className="inline-flex rounded-sm border bg-card p-0.5 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setHistoryMetric("hive")}
+                          className={cn(
+                            "rounded-xs px-2 py-0.5 transition-colors",
+                            historyMetric === "hive"
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          Hive Score
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setHistoryMetric("share")}
+                          className={cn(
+                            "rounded-xs px-2 py-0.5 transition-colors",
+                            historyMetric === "share"
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          Attention Share %
+                        </button>
+                      </div>
+                    )}
+                    <span className="eyebrow text-muted-foreground">
+                      {entity.historySource === "snapshots"
+                        ? "Measured snapshots"
+                        : "Modelled history"}
+                    </span>
+                  </div>
                 </div>
                 <p className="mb-4 text-sm text-muted-foreground">
-                  Daily Hive score over the last {Math.max(entity.history.length, 30)} days.
+                  {historyMetric === "share" && entity.shareHistory?.length
+                    ? `Daily Attention Share (%) within ${entity.arena} across recorded snapshots.`
+                    : `Daily Hive Score over the last ${Math.max(entity.history.length, 30)} days.`}
                 </p>
                 <div className="rounded-md border bg-card p-5">
-                  {entity.history.length >= 2 ? (
+                  {historyMetric === "share" &&
+                  entity.shareHistory &&
+                  entity.shareHistory.length >= 2 ? (
+                    <AttentionChart data={entity.shareHistory} />
+                  ) : entity.history.length >= 2 ? (
                     <AttentionChart data={entity.history} />
                   ) : (
                     <p className="py-12 text-center text-sm text-muted-foreground">
@@ -323,7 +380,9 @@ function Profile() {
                     <h2 id="polymarket-heading" className="font-display text-3xl">
                       Market odds
                     </h2>
-                    <span className="eyebrow text-muted-foreground">{entity.polymarket.source}</span>
+                    <span className="eyebrow text-muted-foreground">
+                      {entity.polymarket.source}
+                    </span>
                   </div>
                   <p className="mb-4 text-sm text-muted-foreground">
                     External prediction market pricing, separate from Hive attention.
@@ -332,7 +391,9 @@ function Profile() {
                     <p className="text-sm font-medium leading-snug">{entity.polymarket.question}</p>
                     <div className="mt-4 flex items-baseline justify-between gap-3 border-t pt-4">
                       <div>
-                        <span className="eyebrow block text-muted-foreground">Implied probability</span>
+                        <span className="eyebrow block text-muted-foreground">
+                          Implied probability
+                        </span>
                         <span className="font-display text-4xl num text-signal">
                           {entity.polymarket.probability}%
                         </span>
@@ -362,50 +423,63 @@ function Profile() {
                   </div>
                 </section>
               )}
-              {(wikidata || entity.facts.length > 0) && (() => {
-                const structuredFacts: Array<{ label: string; value: string }> = [];
-                if (wikidata?.inception) {
-                  structuredFacts.push({
-                    label: entity.type === "Person" ? "Born" : "Founded",
-                    value: wikidata.inception,
-                  });
-                }
-                if (wikidata?.headquarters) structuredFacts.push({ label: "Headquarters", value: wikidata.headquarters });
-                if (wikidata?.country) structuredFacts.push({ label: "Country", value: wikidata.country });
-                if (wikidata?.chiefExecutive) structuredFacts.push({ label: "CEO", value: wikidata.chiefExecutive });
-                if (wikidata?.founder) structuredFacts.push({ label: "Founder", value: wikidata.founder });
-                if (wikidata?.parentOrg) structuredFacts.push({ label: "Parent", value: wikidata.parentOrg });
-                if (wikidata?.industry) structuredFacts.push({ label: "Industry", value: wikidata.industry });
-                if (wikidata?.ticker) structuredFacts.push({ label: "Ticker", value: wikidata.ticker });
+              {(wikidata || entity.facts.length > 0) &&
+                (() => {
+                  const structuredFacts: Array<{ label: string; value: string }> = [];
+                  if (wikidata?.inception) {
+                    structuredFacts.push({
+                      label: entity.type === "Person" ? "Born" : "Founded",
+                      value: wikidata.inception,
+                    });
+                  }
+                  if (wikidata?.headquarters)
+                    structuredFacts.push({ label: "Headquarters", value: wikidata.headquarters });
+                  if (wikidata?.country)
+                    structuredFacts.push({ label: "Country", value: wikidata.country });
+                  if (wikidata?.chiefExecutive)
+                    structuredFacts.push({ label: "CEO", value: wikidata.chiefExecutive });
+                  if (wikidata?.founder)
+                    structuredFacts.push({ label: "Founder", value: wikidata.founder });
+                  if (wikidata?.parentOrg)
+                    structuredFacts.push({ label: "Parent", value: wikidata.parentOrg });
+                  if (wikidata?.industry)
+                    structuredFacts.push({ label: "Industry", value: wikidata.industry });
+                  if (wikidata?.ticker)
+                    structuredFacts.push({ label: "Ticker", value: wikidata.ticker });
 
-                if (structuredFacts.length === 0 && entity.facts.length === 0) return null;
+                  if (structuredFacts.length === 0 && entity.facts.length === 0) return null;
 
-                return (
-                  <section>
-                    <div className="mb-4 flex items-baseline justify-between gap-2">
-                      <h2 className="font-display text-3xl">Key facts</h2>
-                      {structuredFacts.length > 0 && (
-                        <span className="eyebrow text-muted-foreground">Wikidata · CC0</span>
-                      )}
-                    </div>
-                    <ul className="space-y-3 rounded-md border bg-card p-5 text-sm">
-                      {structuredFacts.map((fact) => (
-                        <li key={fact.label} className="flex items-baseline justify-between gap-4">
-                          <span className="eyebrow shrink-0 text-muted-foreground">{fact.label}</span>
-                          <span className="text-right font-medium">{fact.value}</span>
-                        </li>
-                      ))}
-                      {structuredFacts.length === 0 &&
-                        entity.facts.map((f) => (
-                          <li key={f} className="flex gap-3 break-all">
-                            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-signal" />
-                            <span>{f}</span>
+                  return (
+                    <section>
+                      <div className="mb-4 flex items-baseline justify-between gap-2">
+                        <h2 className="font-display text-3xl">Key facts</h2>
+                        {structuredFacts.length > 0 && (
+                          <span className="eyebrow text-muted-foreground">Wikidata · CC0</span>
+                        )}
+                      </div>
+                      <ul className="space-y-3 rounded-md border bg-card p-5 text-sm">
+                        {structuredFacts.map((fact) => (
+                          <li
+                            key={fact.label}
+                            className="flex items-baseline justify-between gap-4"
+                          >
+                            <span className="eyebrow shrink-0 text-muted-foreground">
+                              {fact.label}
+                            </span>
+                            <span className="text-right font-medium">{fact.value}</span>
                           </li>
                         ))}
-                    </ul>
-                  </section>
-                );
-              })()}
+                        {structuredFacts.length === 0 &&
+                          entity.facts.map((f) => (
+                            <li key={f} className="flex gap-3 break-all">
+                              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-signal" />
+                              <span>{f}</span>
+                            </li>
+                          ))}
+                      </ul>
+                    </section>
+                  );
+                })()}
               {wikidata?.relatedEntities && wikidata.relatedEntities.length > 0 && (
                 <section>
                   <div className="mb-4 flex items-baseline justify-between gap-2">
@@ -418,7 +492,10 @@ function Profile() {
                         (e) => e.name.toLowerCase() === rel.label.toLowerCase(),
                       );
                       return (
-                        <li key={`${rel.qid}-${rel.relation}`} className="flex items-center justify-between gap-3 px-4 py-3">
+                        <li
+                          key={`${rel.qid}-${rel.relation}`}
+                          className="flex items-center justify-between gap-3 px-4 py-3"
+                        >
                           <span className="eyebrow text-muted-foreground">{rel.relation}</span>
                           {matched ? (
                             <Link
@@ -436,7 +513,10 @@ function Profile() {
                               className="inline-flex items-center gap-1 font-medium hover:underline"
                             >
                               {rel.label}
-                              <ArrowUpRight className="size-3 text-muted-foreground" aria-hidden="true" />
+                              <ArrowUpRight
+                                className="size-3 text-muted-foreground"
+                                aria-hidden="true"
+                              />
                             </a>
                           )}
                         </li>

@@ -4,7 +4,13 @@ import { formatDay, type ChangeEvent } from "@/data/wiggle";
 import { useWiggleData } from "@/lib/wiggle-data";
 import { Delta, EntityAvatar, KindBadge } from "@/components/entity-bits";
 
-export function ChangeFeed({ items, showEntity = true }: { items: ChangeEvent[]; showEntity?: boolean }) {
+export function ChangeFeed({
+  items,
+  showEntity = true,
+}: {
+  items: ChangeEvent[];
+  showEntity?: boolean;
+}) {
   const { getEntity } = useWiggleData();
 
   if (items.length === 0) {

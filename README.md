@@ -5,6 +5,7 @@ An editorial attention index tracking who and what the internet is paying attent
 ## Features
 
 - **Hive Score (0–100):** Measures live public internet attention across five pillars — Google News, YouTube, Wikipedia pageviews, Google Search, and Hacker News (`/api/public/hive-index`).
+- **Attention Share (% of Arena):** Secondary metric shown on Entity Profiles (`/entities/$slug`), computed server-side against the fixed tracked entity list for each arena so every arena sums to 100%, alongside 7-day share change in percentage points (`pp`).
 - **Why It's Moving:** Linked, timestamped 7-day coverage drivers with source attribution explaining what is driving each entity's score.
 - **Entity Profiles (`/entities/$slug`):**
   - **Wikidata Identity & Key Facts (CC0):** Resolves canonical `wikidata_qid` (or `enwiki` sitelink) via `/api/public/wikidata` for official websites, founded/born dates, headquarters, leadership, industry, and related entities.

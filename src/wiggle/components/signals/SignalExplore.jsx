@@ -103,7 +103,7 @@ export default function SignalExplore({
             )}
           </div>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            Star any entity on the leaderboard to track its mindshare % and Hive changes since your
+            Star any entity on the leaderboard to track its attention % and Hive changes since your
             last visit.
           </p>
         </div>
@@ -116,7 +116,7 @@ export default function SignalExplore({
               You’re not following any entities yet
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Star an entity to track its mindshare share and score changes since your last visit,
+              Star an entity to track its attention share and score changes since your last visit,
               or{" "}
               <button
                 type="button"
@@ -177,14 +177,14 @@ export default function SignalExplore({
           <div className="overflow-x-auto rounded-md border bg-card">
             <table className="wr-table w-full min-w-[680px] text-sm">
               <caption className="sr-only">
-                Your watched entities with mindshare percentage, 7-day Hive change, and change since
+                Your watched entities with attention percentage, 7-day Hive change, and change since
                 your last visit
               </caption>
               <thead>
                 <tr className="eyebrow border-b text-left text-muted-foreground">
                   <th className="w-14 px-4 py-3 font-normal">#</th>
                   <th className="px-4 py-3 font-normal">Entity</th>
-                  <th className="px-4 py-3 text-right font-normal">Mindshare %</th>
+                  <th className="px-4 py-3 text-right font-normal">Attention Share</th>
                   <th className="px-4 py-3 text-right font-normal">Since last visit</th>
                   <th className="px-4 py-3 text-right font-normal">7d change</th>
                   <th className="px-4 py-3 text-right font-normal">Hive score</th>

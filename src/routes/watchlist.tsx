@@ -74,7 +74,8 @@ function Watchlist() {
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
             <section>
               <h2 className="mb-4 font-display text-3xl">
-                Following <span className="num text-lg text-muted-foreground">{followed.length}</span>
+                Following{" "}
+                <span className="num text-lg text-muted-foreground">{followed.length}</span>
               </h2>
               <ul className="divide-y rounded-md border bg-card">
                 {followed.map((e) => (

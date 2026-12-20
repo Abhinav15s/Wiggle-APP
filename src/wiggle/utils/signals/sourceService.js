@@ -379,7 +379,7 @@ export async function submitSignalForecast(signalId, callDirection, rationale, u
 }
 /**
  * One-tap quick forecast directly from card, table, or inspector.
- * Supports binary 'YES' | 'NO' as well as Mindshare 'HIGHER' | 'LOWER'.
+ * Supports binary 'YES' | 'NO' as well as Attention Share 'HIGHER' | 'LOWER'.
  */
 export async function submitQuickVote(signal, direction, user) {
   const cur = signal.currentValue || 100;

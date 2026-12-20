@@ -126,7 +126,7 @@ const LegalModal = ({ isOpen, onClose, initialTab = "ai" }) => {
                 Attention Metrics &amp; Historical Snapshots
               </h4>
               <p>
-                Hive scores (0–100) and mindshare percentages measure relative public attention, not
+                Hive scores (0–100) and attention percentages measure relative public attention, not
                 asset prices or investment outcomes. Where historical series are interpolated from
                 readership and coverage telemetry before scheduled snapshots accumulate, they are
                 labelled as modelled history for analytical illustration.
@@ -170,7 +170,7 @@ const LegalModal = ({ isOpen, onClose, initialTab = "ai" }) => {
           {activeTab === "privacy" && (
             <div className="space-y-5">
               <h3>Privacy policy</h3>
-              <p>How Wiggle Room handles your account, watchlist, and visits to Mindshare.</p>
+              <p>How Wiggle Room handles your account, watchlist, and visits to Attention Share.</p>
               <h4>Accounts &amp; submissions</h4>
               <p>
                 Our authentication provider stores your account email, display name, and sign-in
