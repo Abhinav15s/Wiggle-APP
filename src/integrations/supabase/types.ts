@@ -8,6 +8,79 @@ export type Database = {
   };
   public: {
     Tables: {
+      entities: {
+        Row: {
+          aliases: string[];
+          arena: string;
+          created_at: string;
+          description: string | null;
+          id: string;
+          image_url: string | null;
+          is_active: boolean;
+          name: string;
+          slug: string;
+          tags: string[];
+          type: string;
+          wikipedia_article: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          aliases?: string[];
+          arena?: string;
+          created_at?: string;
+          description?: string | null;
+          id: string;
+          image_url?: string | null;
+          is_active?: boolean;
+          name: string;
+          slug: string;
+          tags?: string[];
+          type?: string;
+          wikipedia_article?: string | null;
+        };
+        Update: {
+          aliases?: string[];
+          arena?: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          image_url?: string | null;
+          is_active?: boolean;
+          name?: string;
+          slug?: string;
+          tags?: string[];
+          type?: string;
+          wikipedia_article?: string | null;
+        };
+        Relationships: [];
+      };
+      entity_watchlists: {
+        Row: {
+          created_at: string | null;
+          entity_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string | null;
+          entity_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string | null;
+          entity_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "entity_watchlists_entity_id_fkey";
+            columns: ["entity_id"];
+            isOneToOne: false;
+            referencedRelation: "entities";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       attention_topics: {
         Row: {
           created_at: string | null;
@@ -620,6 +693,64 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      hive_snapshots: {
+        Row: {
+          delta_7d: number;
+          history: Json;
+          hive: number;
+          id: string;
+          pillars: Json;
+          rank: number | null;
+          rank_arena: number | null;
+          rank_overall: number | null;
+          share_arena: number | null;
+          share_overall: number | null;
+          share_pct: number | null;
+          snapshot_at: string;
+          snapshot_date: string;
+          tier: string;
+          topic_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          delta_7d?: number;
+          history?: Json;
+          hive: number;
+          id?: string;
+          pillars?: Json;
+          rank?: number | null;
+          rank_arena?: number | null;
+          rank_overall?: number | null;
+          share_arena?: number | null;
+          share_overall?: number | null;
+          share_pct?: number | null;
+          snapshot_at?: string;
+          snapshot_date?: string;
+          tier: string;
+          topic_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          delta_7d?: number;
+          history?: Json;
+          hive?: number;
+          id?: string;
+          pillars?: Json;
+          rank?: number | null;
+          rank_arena?: number | null;
+          rank_overall?: number | null;
+          share_arena?: number | null;
+          share_overall?: number | null;
+          share_pct?: number | null;
+          snapshot_at?: string;
+          snapshot_date?: string;
+          tier?: string;
+          topic_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       signal_evidence: {
         Row: {

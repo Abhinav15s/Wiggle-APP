@@ -15,6 +15,55 @@ const requireReader = async () => {
     throw new Error("Please sign in with a verified email to save your calibration.");
   return data.user;
 };
+const ARENA_TO_DOMAIN = {
+  politics: "politics",
+  culture: "attention",
+  tech: "ai_tech",
+  macro: "business_macro",
+  crypto: "crypto",
+};
+
+export async function fetchActiveEntities() {
+  const { data, error } = await supabase
+    .from("entities")
+    .select("*")
+    .eq("is_active", true)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  if (!data?.length) return [];
+
+  const ids = data.map((e) => e.id);
+  const { data: evidenceRows } = await supabase
+    .from("signal_evidence")
+    .select("*")
+    .in("signal_id", ids);
+
+  return data.map((row) => {
+    const seed = CURATED_SIGNALS.find((s) => s.id === row.id || s.slug === row.slug) || {};
+    const evidence = (evidenceRows || []).filter((x) => x.signal_id === row.id);
+    return {
+      ...seed,
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      entityName: row.name,
+      title: row.name,
+      type: row.type,
+      arena: row.arena,
+      domain: ARENA_TO_DOMAIN[row.arena] || seed.domain || "ai_tech",
+      description: row.description || "",
+      aliases: Array.isArray(row.aliases) ? row.aliases : [],
+      wikipediaArticle: row.wikipedia_article || undefined,
+      imageUrl: row.image_url || seed.imageUrl,
+      tags: Array.isArray(row.tags) ? row.tags : [],
+      isActive: row.is_active,
+      createdAt: row.created_at,
+      observableTicker: seed.observableTicker || row.name,
+      topEvidence: evidence.length ? evidence.map(mapEvidence) : seed.topEvidence || [],
+    };
+  });
+}
+
 export async function fetchObservableSignals(userId) {
   const { data, error } = await supabase
     .from("signals")

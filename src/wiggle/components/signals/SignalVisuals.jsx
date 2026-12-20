@@ -360,7 +360,13 @@ export function HiveDeltaBadge({ delta, showZero = false, suffix = "", className
 
 export function HiveSparkline({ signal, className = "" }) {
   const history = signal?.hiveData?.history;
-  if (!Array.isArray(history) || history.length < 2) return null;
+  if (!Array.isArray(history) || history.length < 2) {
+    return (
+      <span className="text-[10px] font-mono text-muted-foreground/75 italic">
+        No history yet
+      </span>
+    );
+  }
   const points = history.slice(-14).map((p) => p.hive);
   const min = Math.min(...points);
   const max = Math.max(...points);
@@ -455,15 +461,32 @@ export function useScrollFade() {
 }
 
 export const signalCategory = (s) =>
-  s.domain === "politics"
-    ? "politics"
-    : s.domain === "crypto" || s.observableSource === "coingecko"
-      ? "crypto"
-      : s.domain === "business_macro"
-        ? "macro"
-        : s.domain === "attention"
-          ? "culture"
-          : "tech";
+  s.arena && ["politics", "culture", "tech", "macro", "crypto"].includes(s.arena)
+    ? s.arena
+    : s.domain === "politics"
+      ? "politics"
+      : s.domain === "crypto" || s.observableSource === "coingecko"
+        ? "crypto"
+        : s.domain === "business_macro"
+          ? "macro"
+          : s.domain === "attention"
+            ? "culture"
+            : "tech";
+export const MIN_ARENA_ENTITIES = 8;
+
+export function getPublicArenas(entities = []) {
+  const counts = new Map();
+  for (const item of entities) {
+    const cat = signalCategory(item);
+    counts.set(cat, (counts.get(cat) || 0) + 1);
+  }
+  const allowed = new Set();
+  for (const [cat, count] of counts.entries()) {
+    if (count >= MIN_ARENA_ENTITIES) allowed.add(cat);
+  }
+  return allowed;
+}
+
 export const categoryNames = {
   all: "All signals",
   politics: "Politics",

@@ -5,28 +5,24 @@ import {
   ArrowUp,
   BarChart3,
   Bookmark,
-  Compass,
   FileText,
   Mail,
   Plus,
   Scale,
   ShieldCheck,
   Sparkles,
-  Target,
 } from "lucide-react";
 import { smoothScrollToTop } from "../utils/useLenisScroll";
 import WREmblem from "./WREmblem";
 
 const VIEWS = [
-  { id: "discover", label: "Discover", icon: Compass },
-  { id: "attention", label: "Attention map", icon: BarChart3 },
+  { id: "attention", label: "Mindshare", icon: BarChart3 },
   { id: "watchlist", label: "Watchlist", icon: Bookmark },
-  { id: "record", label: "Track record", icon: Target },
 ];
 
 const METHOD = [
   { type: "methodology", label: "Scoring methodology", icon: Activity },
-  { tab: "signals", label: "Forecasting & telemetry", icon: Sparkles },
+  { tab: "signals", label: "Attention telemetry", icon: Sparkles },
   { tab: "ai", label: "AI disclaimer", icon: ShieldCheck },
   { tab: "fairuse", label: "Fair use", icon: Scale },
 ];
@@ -39,12 +35,18 @@ const STANDARDS = [
 ];
 
 const STEPS = [
-  { title: "Find a live question", copy: "Every signal states what has to happen, and by when." },
   {
-    title: "Weigh the evidence",
-    copy: "Sources, the gap, and the crowd’s current read sit side by side.",
+    title: "Explore the map",
+    copy: "See how internet attention splits across Politics, Culture, Economics, Tech & AI, and Crypto.",
   },
-  { title: "Get scored", copy: "When reality settles, your call is graded and joins your record." },
+  {
+    title: "Spot the movers",
+    copy: "Track 7-day Hive momentum and compare entities directly against their category peers.",
+  },
+  {
+    title: "Build your watchlist",
+    copy: "Bookmark topics and follow real-time shifts in mindshare.",
+  },
 ];
 
 function sendSignalsAction(detail) {
@@ -77,11 +79,11 @@ export function SignalsFooter() {
               <span>Wiggle Room</span>
             </span>
             <p>
-              Track how likely big stories in tech, markets, and culture are to play out — one
-              question, its evidence, and a call you can be measured on.
+              Track what is capturing attention across the internet — live mindshare, category
+              share, and 7-day momentum across tech, culture, politics, economics, and crypto.
             </p>
           </div>
-          <ol className="site-footer-steps" aria-label="How Signals works">
+          <ol className="site-footer-steps" aria-label="How Wiggle Room works">
             {STEPS.map((step, index) => (
               <li key={step.title}>
                 <span className="site-footer-step-index">{String(index + 1).padStart(2, "0")}</span>
@@ -112,7 +114,7 @@ export function SignalsFooter() {
               <li>
                 <button type="button" onClick={() => sendSignalsAction({ type: "propose" })}>
                   <Plus className="size-3.5 shrink-0" />
-                  <span>Propose a signal</span>
+                  <span>Propose a topic</span>
                 </button>
               </li>
             </ul>
@@ -173,8 +175,8 @@ export function SignalsFooter() {
         </div>
 
         <p className="site-footer-disclaimer">
-          Signals are probabilistic forecasts about public events, published for information and
-          discussion. Nothing here is investment, legal, or medical advice.
+          Wiggle Room tracks public internet attention and mindshare trends for informational and
+          research purposes. Nothing here is investment, legal, or medical advice.
         </p>
       </div>
     </footer>

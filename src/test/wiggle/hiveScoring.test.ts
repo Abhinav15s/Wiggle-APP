@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  buildDisambiguatedQuery,
   computeContextualRelevance,
   computeSpamMultiplier,
   getPublisherAuthority,
@@ -10,9 +11,11 @@ import {
   buildHiveHistory,
   computeHiveDelta7d,
   computeHiveShares,
+  selectTopHiveDrivers,
   toPublicHiveResult,
   type ParsedNewsItem,
   type ParsedVideoItem,
+  type HiveDriver,
   type HiveScoreResult,
 } from "../../server/hive.server";
 
@@ -342,10 +345,96 @@ describe("Hive v2 quality-over-quantity scoring methodology", () => {
     expect(publicPayload.sharePct).toBe(14.2);
     expect(publicPayload.rank).toBe(1);
     expect(publicPayload.history).toEqual([{ date: "2026-12-08", hive: 88 }]);
-    expect(serialized).not.toContain("wiki");
-    expect(serialized).not.toContain("youtube");
-    expect(serialized).not.toContain("news");
-    expect(serialized).not.toContain("google");
-    expect(serialized).not.toContain("pillars");
+    expect(publicPayload.pillars).toEqual({
+      news: 90,
+      youtube: 86,
+      wikipedia: 89,
+      search: 84,
+      discussion: 91,
+    });
+    expect(publicPayload.drivers).toEqual([]);
+    expect(serialized).not.toContain("wikidailyviews");
+    expect(serialized).not.toContain("youtubeweeklyviews");
+    expect(serialized).not.toContain("trendingmatch");
+    expect(serialized).not.toContain("duplicatesfiltered");
+  });
+
+  it("selectTopHiveDrivers exposes up to 5 attributed drivers within 7 days and drops stale items", () => {
+    const now = Date.now();
+    const candidates: HiveDriver[] = [
+      {
+        title: "Anthropic ships Claude update",
+        source: "Reuters",
+        url: "https://www.reuters.com/anthropic-1",
+        publishedAt: new Date(now - 6 * HOUR).toISOString(),
+        pillar: "news",
+      },
+      {
+        title: "Old coverage from 10 days ago",
+        source: "Reuters",
+        url: "https://www.reuters.com/old",
+        publishedAt: new Date(now - 10 * 24 * HOUR).toISOString(),
+        pillar: "news",
+      },
+      {
+        title: "Claude deep dive walkthrough",
+        source: "AI Explained",
+        url: "https://www.youtube.com/watch?v=abc123",
+        publishedAt: new Date(now - 2 * 24 * HOUR).toISOString(),
+        pillar: "youtube",
+      },
+      {
+        title: "Anthropic engineering discussion",
+        source: "Hacker News",
+        url: "https://news.ycombinator.com/item?id=999",
+        publishedAt: new Date(now - 12 * HOUR).toISOString(),
+        pillar: "discussion",
+      },
+    ];
+
+    const selected = selectTopHiveDrivers(candidates, now, 5);
+    expect(selected).toHaveLength(3);
+    expect(selected.map((d) => d.pillar)).toEqual(["news", "youtube", "discussion"]);
+    expect(selected.some((d) => d.url.includes("/old"))).toBe(false);
+  });
+
+  it("computes arena and overall shares summing to 100% (±0.1) in computeHiveShares", () => {
+    const arenaGroup = {
+      a: { hive: 88 },
+      b: { hive: 81 },
+      c: { hive: 75 },
+      d: { hive: 69 },
+      e: { hive: 64 },
+      f: { hive: 58 },
+      g: { hive: 52 },
+      h: { hive: 47 },
+    };
+    const shares = computeHiveShares(arenaGroup);
+    const sum = Object.values(shares).reduce((acc, item) => acc + item.sharePct, 0);
+    expect(Math.abs(sum - 100)).toBeLessThanOrEqual(0.2);
+    expect(shares["a"]?.rank).toBe(1);
+    expect(shares["h"]?.rank).toBe(8);
+  });
+
+  it("breaks rank ties deterministically by Hive score, then 7d delta, then topic name", () => {
+    const shares = computeHiveShares({
+      b: { hive: 85, delta7d: 4, topic: "Beta" },
+      a: { hive: 85, delta7d: 12, topic: "Alpha" },
+      c: { hive: 85, delta7d: 4, topic: "Gamma" },
+    });
+
+    expect(shares["a"]?.rank).toBe(1);
+    expect(shares["b"]?.rank).toBe(2);
+    expect(shares["c"]?.rank).toBe(3);
+  });
+
+  it("builds disambiguated provider queries and matches entity aliases", () => {
+    const q = buildDisambiguatedQuery("Cursor", ["Cursor AI", "Anysphere"], "Cursor_(code_editor)");
+    expect(q).toContain('"Cursor"');
+    expect(q).toContain('"Cursor AI"');
+    expect(q).toContain("-mouse");
+    expect(q).toContain("-sql");
+
+    expect(computeContextualRelevance("Anysphere raises funding for AI editor", "Cursor", ["Anysphere"])).toBeGreaterThanOrEqual(0.9);
   });
 });

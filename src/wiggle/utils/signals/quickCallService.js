@@ -40,31 +40,31 @@ export async function deleteAccountQuickCall(signalId, userId) {
 }
 export async function fetchAccountWatchlist(userId) {
   const { data, error } = await supabase
-    .from("signal_watchlists")
-    .select("signal_id")
+    .from("entity_watchlists")
+    .select("entity_id")
     .eq("user_id", userId);
   if (error) throw error;
-  return (data || []).map((row) => row.signal_id);
+  return (data || []).map((row) => row.entity_id);
 }
-export async function syncAccountWatchlist(signalIds, userId) {
-  if (!signalIds?.length) return;
-  const { error } = await supabase.from("signal_watchlists").upsert(
-    signalIds.map((signalId) => ({ signal_id: signalId, user_id: userId })),
-    { onConflict: "signal_id,user_id", ignoreDuplicates: true },
+export async function syncAccountWatchlist(entityIds, userId) {
+  if (!entityIds?.length) return;
+  const { error } = await supabase.from("entity_watchlists").upsert(
+    entityIds.map((entityId) => ({ entity_id: entityId, user_id: userId })),
+    { onConflict: "entity_id,user_id", ignoreDuplicates: true },
   );
   if (error) throw error;
 }
-export async function saveAccountWatchlistItem(signalId, userId) {
+export async function saveAccountWatchlistItem(entityId, userId) {
   const { error } = await supabase
-    .from("signal_watchlists")
-    .upsert({ signal_id: signalId, user_id: userId }, { onConflict: "signal_id,user_id" });
+    .from("entity_watchlists")
+    .upsert({ entity_id: entityId, user_id: userId }, { onConflict: "entity_id,user_id" });
   if (error) throw error;
 }
-export async function deleteAccountWatchlistItem(signalId, userId) {
+export async function deleteAccountWatchlistItem(entityId, userId) {
   const { error } = await supabase
-    .from("signal_watchlists")
+    .from("entity_watchlists")
     .delete()
-    .eq("signal_id", signalId)
+    .eq("entity_id", entityId)
     .eq("user_id", userId);
   if (error) throw error;
 }

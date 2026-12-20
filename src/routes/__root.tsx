@@ -79,14 +79,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Wiggle Room — Signals" },
+      { title: "Wiggle Room — Mindshare & Attention Index" },
       {
         name: "description",
-        content: "Wiggle Room's evidence-backed signals and calibrated forecasts.",
+        content: "Live internet mindshare, category share, and 7D attention momentum across tech, culture, politics, economics, and crypto.",
       },
       { name: "author", content: "Wiggle Room" },
-      { property: "og:title", content: "Wiggle Room — Signals" },
-      { property: "og:description", content: "Evidence-backed signals and calibrated forecasts." },
+      { property: "og:title", content: "Wiggle Room — Mindshare & Attention Index" },
+      {
+        property: "og:description",
+        content: "Live internet mindshare, category share, and 7D attention momentum.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

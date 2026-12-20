@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { FEATURE_FORECASTING } from "@/lib/featureFlags";
 import { supabase } from "../supabaseClient";
 import WREmblem from "./WREmblem";
 import EditorialDialog from "./EditorialDialog";
@@ -73,14 +74,20 @@ export default function AuthForms({ mode, onClose, onSwitch, onSuccess }) {
           ? "Reset your password"
           : mode === "login"
             ? "Welcome back."
-            : "Make your own call."
+            : FEATURE_FORECASTING
+              ? "Make your own call."
+              : "Track live mindshare."
       }
       description={
         recovery
           ? "We’ll send a secure link to your email."
           : mode === "login"
-            ? "Your watchlist. Your predictions. Your perspective."
-            : "A point of view today. A track record tomorrow."
+            ? FEATURE_FORECASTING
+              ? "Your watchlist. Your predictions. Your perspective."
+              : "Your watchlist. Your entities. Live mindshare."
+            : FEATURE_FORECASTING
+              ? "A point of view today. A track record tomorrow."
+              : "Follow what the internet is paying attention to."
       }
       onClose={onClose}
       className="editorial-auth"

@@ -24,8 +24,8 @@ function HeaderSearchInput({ value, onChange, inputRef, showShortcut = false, cl
         ref={inputRef}
         type="search"
         enterKeyHint="search"
-        aria-label="Search signals"
-        placeholder="Search topics, entities, or questions…"
+        aria-label="Search topics"
+        placeholder="Search topics, entities, or categories…"
         value={value}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
@@ -108,7 +108,7 @@ export default function Header({
           aria-label="Wiggle Room home"
           onClick={() => {
             onSearchChange?.("");
-            dispatchSignalsAction({ type: "view", view: "discover" });
+            dispatchSignalsAction({ type: "view", view: "attention" });
           }}
           className="site-header-brand flex items-center gap-2 min-w-0 min-h-10 shrink-0 group"
         >
@@ -127,15 +127,21 @@ export default function Header({
         />
 
         <div className="flex gap-1.5 sm:gap-2 items-center shrink-0">
-          <Button
-            variant="outline"
-            className="site-header-action h-9 w-9 sm:w-auto text-xs p-0 sm:px-3"
-            onClick={() => dispatchSignalsAction({ type: "propose" })}
-            aria-label="Propose a signal"
-            title="Propose a signal"
+          <Link
+            to="/methodology"
+            className="hidden sm:inline-flex items-center h-9 px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
-            <Plus className="size-4" />
-            <span className="hidden sm:inline">Propose a signal</span>
+            Methodology
+          </Link>
+          <Button
+            variant="ghost"
+            className="site-header-action h-9 w-9 sm:w-auto text-xs text-muted-foreground hover:text-foreground p-0 sm:px-2.5"
+            onClick={() => dispatchSignalsAction({ type: "propose" })}
+            aria-label="Suggest an entity"
+            title="Suggest an entity"
+          >
+            <Plus className="size-3.5" />
+            <span className="hidden sm:inline">Suggest an entity</span>
           </Button>
           {user ? (
             <Button

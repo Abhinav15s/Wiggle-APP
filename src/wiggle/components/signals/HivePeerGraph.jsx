@@ -35,11 +35,15 @@ export default function HivePeerGraph({
     [primarySignal, peerSignals],
   );
 
-  // Reset hidden series whenever primary entity changes
+  // Reset hidden series & hover state whenever primary entity or timeframe changes
   useEffect(() => {
     setHiddenIds(new Set());
     setHoveredMap(null);
   }, [primarySignal?.id]);
+
+  useEffect(() => {
+    setHoveredMap(null);
+  }, [range]);
 
   const { tracks, scaleBounds, maxPointCount } = useMemo(() => {
     const sliceLen =
@@ -320,7 +324,16 @@ export default function HivePeerGraph({
       </div>
 
       {/* Open TradingView multi-series canvas */}
-      <div className="relative h-[240px] sm:h-[285px] w-full min-w-0 overflow-hidden touch-pan-y">
+      <div
+        className="relative h-[240px] sm:h-[285px] w-full min-w-0 overflow-hidden touch-pan-y"
+        onMouseLeave={() => setHoveredMap(null)}
+      >
+        <span
+          aria-hidden="true"
+          className="absolute right-1 top-1 z-10 text-[10px] font-mono text-muted-foreground/80 pointer-events-none select-none"
+        >
+          Hive score
+        </span>
         {hasData ? (
           <div ref={containerRef} className="w-full h-full min-w-0" />
         ) : (

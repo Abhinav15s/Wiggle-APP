@@ -4,7 +4,9 @@ export const Route = createFileRoute("/api/public/hive-index")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        let body: { topics?: Array<{ id?: string; topic?: string; wiki?: string }> } = {};
+        let body: {
+          topics?: Array<{ id?: string; topic?: string; wiki?: string; arena?: string }>;
+        } = {};
         try {
           body = (await request.json()) as typeof body;
         } catch {
@@ -19,23 +21,21 @@ export const Route = createFileRoute("/api/public/hive-index")({
             ...(typeof item.wiki === "string" && item.wiki.trim()
               ? { wiki: item.wiki.trim().slice(0, 100) }
               : {}),
+            ...(typeof item.arena === "string" && item.arena.trim()
+              ? { arena: item.arena.trim().slice(0, 40) }
+              : {}),
           }))
           .filter((item) => item.id && item.topic);
 
-        if (entries.length === 0) {
-          return Response.json({ results: {}, updatedAt: new Date().toISOString() });
-        }
-
-        const { getHiveBatch, toPublicHiveResult, persistHiveSnapshots } = await import(
-          "@/server/hive.server"
-        );
+        const { getHiveBatch, toPublicHiveResult } = await import("@/server/hive.server");
         const rawResults = await getHiveBatch(entries);
         const results = Object.fromEntries(
           Object.entries(rawResults).map(([id, value]) => [id, toPublicHiveResult(value)]),
         );
-        void persistHiveSnapshots(results);
+        const snapshotUpdatedAt =
+          Object.values(results).find((item) => item.snapshotAt)?.snapshotAt || null;
         return Response.json(
-          { results, updatedAt: new Date().toISOString() },
+          { results, snapshotUpdatedAt, updatedAt: new Date().toISOString() },
           { headers: { "Cache-Control": "public, max-age=300" } },
         );
       },

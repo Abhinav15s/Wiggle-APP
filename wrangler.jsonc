@@ -1,0 +1,7 @@
+{
+  "name": "wiggleroom-signals",
+  "compatibility_date": "2026-12-01",
+  "triggers": {
+    "crons": ["0 */3 * * *"]
+  }
+}

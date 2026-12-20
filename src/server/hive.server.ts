@@ -24,15 +24,31 @@ export type HiveQualityMetrics = {
   duplicatesFiltered: number;
 };
 
+export type HiveDriverPillar = "news" | "youtube" | "discussion";
+
+export type HiveDriver = {
+  title: string;
+  source: string;
+  url: string;
+  publishedAt: string;
+  pillar: HiveDriverPillar;
+};
+
 export type HiveScoreResult = {
   topic: string;
+  arena?: string | null;
   hive: number;
   tier: "Surging" | "Hot" | "Active" | "Quiet";
   delta7d: number;
   sharePct: number | null;
+  shareArenaPct?: number | null;
   rank: number | null;
+  rankArena?: number | null;
+  arenaCount?: number | null;
+  totalCount?: number | null;
   quality: HiveQualityMetrics;
   pillars: HivePillars;
+  drivers?: HiveDriver[];
   details: {
     news24h: number;
     news7d: number;
@@ -48,21 +64,32 @@ export type HiveScoreResult = {
     trendingMatch: boolean;
   };
   history: HiveHistoryPoint[];
+  historySource?: "snapshots" | "modelled";
+  snapshotAt?: string | null;
   updatedAt: string;
 };
 
 export type PublicHiveScoreResult = {
   topic: string;
+  arena?: string | null;
   hive: number;
   tier: "Surging" | "Hot" | "Active" | "Quiet";
   delta7d: number;
   sharePct: number | null;
+  shareArenaPct?: number | null;
   rank: number | null;
+  rankArena?: number | null;
+  arenaCount?: number | null;
+  totalCount?: number | null;
   quality: {
     signalToNoise: number;
     voiceBreadth: number;
   };
+  pillars?: HivePillars;
+  drivers?: HiveDriver[];
   history: PublicHiveHistoryPoint[];
+  historySource?: "snapshots" | "modelled";
+  snapshotAt?: string | null;
   updatedAt: string;
 };
 
@@ -71,6 +98,7 @@ export type ParsedNewsItem = {
   sourceDomain: string;
   sourceName: string;
   publishedAtMs: number;
+  url?: string | undefined;
 };
 
 export type ParsedVideoItem = {
@@ -80,6 +108,7 @@ export type ParsedVideoItem = {
   views: number;
   durationSeconds: number | null;
   ageHours: number | null;
+  url?: string | undefined;
 };
 
 export type ParsedDiscussionItem = {
@@ -87,6 +116,8 @@ export type ParsedDiscussionItem = {
   author: string;
   points: number;
   comments: number;
+  url?: string | undefined;
+  publishedAtMs?: number | undefined;
 };
 
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -375,11 +406,58 @@ export function extractTokens(input: string, minLength = 2): string[] {
  * Measures contextual topic relevance so off-topic search recommendations or
  * unrelated clickbait do not inflate a topic's Hive score.
  */
-export function computeContextualRelevance(text: string, topic: string): number {
+const DISAMBIGUATION_NEGATIVE_TERMS: Record<string, string[]> = {
+  cursor: ["-mouse", "-pointer", "-sql", "-database"],
+  apple: ["-fruit", "-orchard", "-pie", "-cider"],
+  gemini: ["-horoscope", "-zodiac", "-astrology"],
+  gold: ["-jewelry", "-medal", "-olympic"],
+  xrp: ["-printer", "-xerox"],
+};
+
+export function buildDisambiguatedQuery(
+  topic: string,
+  aliases?: string[] | undefined,
+  wikiArticle?: string | undefined,
+): string {
+  const cleanTopic = topic.trim();
+  const key = cleanTopic.toLowerCase();
+  const cleanAliases = (aliases || [])
+    .map((a) => a.trim())
+    .filter((a) => a.length >= 2 && a.toLowerCase() !== key);
+  const negatives = DISAMBIGUATION_NEGATIVE_TERMS[key] || [];
+  const isSingleWord = !cleanTopic.includes(" ");
+  const hasExplicitDisambiguation = cleanAliases.length > 0 || negatives.length > 0;
+
+  if (!isSingleWord && !hasExplicitDisambiguation) {
+    return cleanTopic;
+  }
+
+  const primaryClause =
+    cleanAliases.length > 0
+      ? `("${cleanTopic}" OR "${cleanAliases.slice(0, 2).join('" OR "')}")`
+      : wikiArticle && wikiArticle.replace(/_/g, " ").toLowerCase() !== key
+        ? `("${cleanTopic}" OR "${wikiArticle.replace(/_/g, " ")}")`
+        : `"${cleanTopic}"`;
+
+  return negatives.length > 0 ? `${primaryClause} ${negatives.join(" ")}` : primaryClause;
+}
+
+export function computeContextualRelevance(
+  text: string,
+  topic: string,
+  aliases?: string[] | undefined,
+): number {
   const normText = normalizeForTokens(text);
   const normTopic = normalizeForTokens(topic);
   if (!normText || !normTopic) return 0.2;
   if (normText.includes(normTopic)) return 1.0;
+
+  if (aliases && aliases.length > 0) {
+    for (const alias of aliases) {
+      const normAlias = normalizeForTokens(alias);
+      if (normAlias.length >= 2 && normText.includes(normAlias)) return 0.92;
+    }
+  }
 
   const topicTokens = extractTokens(topic, 2);
   if (topicTokens.length === 0) return 0.5;
@@ -818,7 +896,10 @@ async function fetchGoogleDailyTrends(): Promise<Array<{ title: string; traffic:
   }
 }
 
-async function fetchNewsSignal(topic: string): Promise<{
+async function fetchNewsSignal(
+  topic: string,
+  searchQuery?: string,
+): Promise<{
   score: number | null;
   news24h: number;
   news7d: number;
@@ -828,9 +909,10 @@ async function fetchNewsSignal(topic: string): Promise<{
   rawCount: number;
   effectiveQualitySum: number;
   dailyQuality: Record<string, number>;
+  drivers: HiveDriver[];
 }> {
   try {
-    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(topic)}&hl=en-US&gl=US&ceid=US:en`;
+    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(searchQuery || topic)}&hl=en-US&gl=US&ceid=US:en`;
     const res = await fetch(url, {
       headers: { "User-Agent": "WiggleRoom/2.0" },
       signal: AbortSignal.timeout(8000),
@@ -846,6 +928,7 @@ async function fetchNewsSignal(topic: string): Promise<{
         rawCount: 0,
         effectiveQualitySum: 0,
         dailyQuality: {},
+        drivers: [],
       };
     }
     const xml = await res.text();
@@ -854,6 +937,7 @@ async function fetchNewsSignal(topic: string): Promise<{
 
     for (const block of itemBlocks) {
       const titleMatch = block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i);
+      const linkMatch = block.match(/<link>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/link>/i);
       const pubDateMatch = block.match(/<pubDate>([^<]+)<\/pubDate>/i);
       const sourceMatch = block.match(/<source(?:\s+url="([^"]+)")?[^>]*>([\s\S]*?)<\/source>/i);
       const ts = Date.parse(pubDateMatch?.[1] || "");
@@ -863,10 +947,42 @@ async function fetchNewsSignal(topic: string): Promise<{
         sourceDomain: sourceMatch?.[1] || "",
         sourceName: decodeHtmlEntities(sourceMatch?.[2] || ""),
         publishedAtMs: ts,
+        url: (linkMatch?.[1] || "").trim() || undefined,
       });
     }
 
-    return scoreNewsQuality(parsedItems, topic);
+    const scored = scoreNewsQuality(parsedItems, topic);
+    const nowMs = Date.now();
+    const sevenDaysMs = 7 * 24 * 3600 * 1000;
+    const drivers: HiveDriver[] = parsedItems
+      .filter((item) => {
+        if (!item.url || !item.title) return false;
+        if (nowMs - item.publishedAtMs > sevenDaysMs || item.publishedAtMs > nowMs + 3600 * 1000) {
+          return false;
+        }
+        return (
+          computeContextualRelevance(item.title, topic) >= 0.45 &&
+          computeSpamMultiplier(item.title) >= 0.65
+        );
+      })
+      .sort((a, b) => b.publishedAtMs - a.publishedAtMs)
+      .slice(0, 4)
+      .map((item) => {
+        const source = item.sourceName || item.sourceDomain || "News";
+        let cleanTitle = decodeHtmlEntities(item.title).trim();
+        if (source && cleanTitle.endsWith(` - ${source}`)) {
+          cleanTitle = cleanTitle.slice(0, -(` - ${source}`.length)).trim();
+        }
+        return {
+          title: cleanTitle,
+          source,
+          url: item.url!,
+          publishedAt: new Date(item.publishedAtMs).toISOString(),
+          pillar: "news" as const,
+        };
+      });
+
+    return { ...scored, drivers };
   } catch {
     return {
       score: null,
@@ -878,11 +994,15 @@ async function fetchNewsSignal(topic: string): Promise<{
       rawCount: 0,
       effectiveQualitySum: 0,
       dailyQuality: {},
+      drivers: [] as HiveDriver[],
     };
   }
 }
 
-async function fetchYoutubeSignal(topic: string): Promise<{
+async function fetchYoutubeSignal(
+  topic: string,
+  searchQuery?: string,
+): Promise<{
   score: number | null;
   weeklyViews: number;
   videosFound: number;
@@ -890,9 +1010,10 @@ async function fetchYoutubeSignal(topic: string): Promise<{
   verifiedChannels: number;
   rawCount: number;
   effectiveQualityUnits: number;
+  drivers: HiveDriver[];
 }> {
   try {
-    const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(topic)}&sp=EgIIAw%253D%253D`;
+    const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery || topic)}&sp=EgIIAw%253D%253D`;
     const res = await fetch(url, {
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
@@ -909,6 +1030,7 @@ async function fetchYoutubeSignal(topic: string): Promise<{
         verifiedChannels: 0,
         rawCount: 0,
         effectiveQualityUnits: 0,
+        drivers: [],
       };
     }
     const html = await res.text();
@@ -922,10 +1044,12 @@ async function fetchYoutubeSignal(topic: string): Promise<{
         verifiedChannels: 0,
         rawCount: 0,
         effectiveQualityUnits: 0,
+        drivers: [],
       };
     }
 
     type YtVideoRenderer = {
+      videoId?: string;
       title?: { simpleText?: string; runs?: Array<{ text?: string }> };
       ownerText?: { runs?: Array<{ text?: string }> };
       longBylineText?: { runs?: Array<{ text?: string }> };
@@ -979,13 +1103,35 @@ async function fetchYoutubeSignal(topic: string): Promise<{
           views: parseYoutubeViews(viewText),
           durationSeconds: parseDurationSeconds(v.lengthText?.simpleText),
           ageHours: parseRelativeAgeHours(v.publishedTimeText?.simpleText),
+          url: v.videoId ? `https://www.youtube.com/watch?v=${v.videoId}` : undefined,
         });
         if (parsedVideos.length >= 18) break;
       }
       if (parsedVideos.length >= 18) break;
     }
 
-    return scoreYoutubeQuality(parsedVideos, topic);
+    const scored = scoreYoutubeQuality(parsedVideos, topic);
+    const nowMs = Date.now();
+    const drivers: HiveDriver[] = parsedVideos
+      .filter((v) => {
+        if (!v.url || !v.title) return false;
+        if (v.ageHours === null || v.ageHours < 0 || v.ageHours > 7 * 24) return false;
+        return (
+          computeContextualRelevance(v.title, topic) >= 0.45 &&
+          computeSpamMultiplier(v.title) >= 0.65
+        );
+      })
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 3)
+      .map((v) => ({
+        title: decodeHtmlEntities(v.title).trim(),
+        source: v.channel || "YouTube",
+        url: v.url!,
+        publishedAt: new Date(nowMs - (v.ageHours || 0) * 3600 * 1000).toISOString(),
+        pillar: "youtube" as const,
+      }));
+
+    return { ...scored, drivers };
   } catch {
     return {
       score: null,
@@ -995,6 +1141,7 @@ async function fetchYoutubeSignal(topic: string): Promise<{
       verifiedChannels: 0,
       rawCount: 0,
       effectiveQualityUnits: 0,
+      drivers: [] as HiveDriver[],
     };
   }
 }
@@ -1049,25 +1196,32 @@ async function fetchWikipediaSignal(article: string): Promise<{
   }
 }
 
-async function fetchDiscussionSignal(topic: string): Promise<{
+async function fetchDiscussionSignal(
+  topic: string,
+  searchQuery?: string,
+): Promise<{
   score: number | null;
   relevantStories: number;
   uniqueAuthors: number;
+  drivers: HiveDriver[];
 }> {
   try {
     const sevenDaysAgoSec = Math.floor((Date.now() - 7 * 24 * 3600 * 1000) / 1000);
-    const url = `https://hn.algolia.com/api/v1/search_by_date?query=${encodeURIComponent(topic)}&tags=story&numericFilters=created_at_i>${sevenDaysAgoSec}&hitsPerPage=25`;
+    const url = `https://hn.algolia.com/api/v1/search_by_date?query=${encodeURIComponent(searchQuery || topic)}&tags=story&numericFilters=created_at_i>${sevenDaysAgoSec}&hitsPerPage=25`;
     const res = await fetch(url, {
       headers: { Accept: "application/json", "User-Agent": "WiggleRoom/2.0" },
       signal: AbortSignal.timeout(4000),
     });
-    if (!res.ok) return { score: null, relevantStories: 0, uniqueAuthors: 0 };
+    if (!res.ok) return { score: null, relevantStories: 0, uniqueAuthors: 0, drivers: [] };
     const data = (await res.json()) as {
       hits?: Array<{
+        objectID?: string;
+        url?: string;
         title?: string;
         author?: string;
         points?: number;
         num_comments?: number;
+        created_at_i?: number;
       }>;
     };
     const items: ParsedDiscussionItem[] = (data.hits || []).map((hit) => ({
@@ -1075,10 +1229,33 @@ async function fetchDiscussionSignal(topic: string): Promise<{
       author: hit.author || "",
       points: Number(hit.points) || 0,
       comments: Number(hit.num_comments) || 0,
+      url: hit.url || (hit.objectID ? `https://news.ycombinator.com/item?id=${hit.objectID}` : undefined),
+      publishedAtMs: typeof hit.created_at_i === "number" ? hit.created_at_i * 1000 : undefined,
     }));
-    return scoreDiscussionQuality(items, topic);
+    const scored = scoreDiscussionQuality(items, topic);
+    const nowMs = Date.now();
+    const sevenDaysMs = 7 * 24 * 3600 * 1000;
+    const drivers: HiveDriver[] = items
+      .filter((item) => {
+        if (!item.url || !item.title || !item.publishedAtMs) return false;
+        if (nowMs - item.publishedAtMs > sevenDaysMs) return false;
+        return (
+          computeContextualRelevance(item.title, topic) >= 0.45 &&
+          computeSpamMultiplier(item.title) >= 0.65
+        );
+      })
+      .sort((a, b) => b.points + b.comments * 2 - (a.points + a.comments * 2))
+      .slice(0, 3)
+      .map((item) => ({
+        title: decodeHtmlEntities(item.title).trim(),
+        source: "Hacker News",
+        url: item.url!,
+        publishedAt: new Date(item.publishedAtMs!).toISOString(),
+        pillar: "discussion" as const,
+      }));
+    return { ...scored, drivers };
   } catch {
-    return { score: null, relevantStories: 0, uniqueAuthors: 0 };
+    return { score: null, relevantStories: 0, uniqueAuthors: 0, drivers: [] };
   }
 }
 
@@ -1234,7 +1411,7 @@ export function computeHiveDelta7d(history: Array<{ hive: number }>): number {
  * meaningfully larger share than quiet topics (summing to ~100%).
  */
 export function computeHiveShares(
-  entries: Record<string, { hive: number }>,
+  entries: Record<string, { hive: number; delta7d?: number; topic?: string; name?: string }>,
 ): Record<string, { sharePct: number; rank: number }> {
   const keys = Object.keys(entries);
   if (keys.length === 0) return {};
@@ -1249,32 +1426,107 @@ export function computeHiveShares(
   }
 
   const ranked = [...keys].sort((a, b) => {
-    const diff = (entries[b]?.hive ?? 0) - (entries[a]?.hive ?? 0);
-    return diff !== 0 ? diff : a.localeCompare(b);
+    const entryA = entries[a];
+    const entryB = entries[b];
+    const hiveDiff = (entryB?.hive ?? 0) - (entryA?.hive ?? 0);
+    if (hiveDiff !== 0) return hiveDiff;
+    const deltaDiff = (entryB?.delta7d ?? 0) - (entryA?.delta7d ?? 0);
+    if (deltaDiff !== 0) return deltaDiff;
+    const labelA = entryA?.topic || entryA?.name || a;
+    const labelB = entryB?.topic || entryB?.name || b;
+    const labelCmp = labelA.localeCompare(labelB);
+    return labelCmp !== 0 ? labelCmp : a.localeCompare(b);
   });
 
   const shares: Record<string, { sharePct: number; rank: number }> = {};
   ranked.forEach((id, idx) => {
     const w = weights.get(id) ?? 0;
-    const sharePct = totalWeight > 0 ? Math.round((w / totalWeight) * 1000) / 10 : 0;
+    const sharePct = totalWeight > 0 ? Math.round((w / totalWeight) * 10000) / 100 : 0;
     shares[id] = { sharePct, rank: idx + 1 };
   });
   return shares;
 }
 
+const DRIVER_WINDOW_MS = 7 * 24 * 3600 * 1000;
+
+export function selectTopHiveDrivers(
+  candidates: HiveDriver[],
+  nowMs = Date.now(),
+  maxCount = 5,
+): HiveDriver[] {
+  const valid = candidates.filter((driver) => {
+    if (!driver?.title?.trim() || !driver?.url?.trim() || !driver?.source?.trim()) return false;
+    const ts = Date.parse(driver.publishedAt);
+    if (Number.isNaN(ts)) return false;
+    if (nowMs - ts > DRIVER_WINDOW_MS || ts > nowMs + 3600 * 1000) return false;
+    return true;
+  });
+
+  const byPillar: Record<HiveDriverPillar, HiveDriver[]> = {
+    news: valid.filter((d) => d.pillar === "news"),
+    youtube: valid.filter((d) => d.pillar === "youtube"),
+    discussion: valid.filter((d) => d.pillar === "discussion"),
+  };
+
+  const selected: HiveDriver[] = [];
+  const seenUrls = new Set<string>();
+  const seenTitles = new Set<string>();
+
+  const tryPush = (driver: HiveDriver | undefined): boolean => {
+    if (!driver) return false;
+    const urlKey = driver.url.trim().toLowerCase();
+    const titleKey = normalizeForTokens(driver.title);
+    if (seenUrls.has(urlKey) || (titleKey && seenTitles.has(titleKey))) return false;
+    seenUrls.add(urlKey);
+    if (titleKey) seenTitles.add(titleKey);
+    selected.push(driver);
+    return true;
+  };
+
+  const order: HiveDriverPillar[] = ["news", "youtube", "discussion"];
+  let idx = 0;
+  while (selected.length < maxCount) {
+    let addedInPass = false;
+    for (const pillar of order) {
+      if (selected.length >= maxCount) break;
+      const candidate = byPillar[pillar][idx];
+      if (candidate && tryPush(candidate)) {
+        addedInPass = true;
+      }
+    }
+    if (!addedInPass) {
+      const hasMore = order.some((p) => idx + 1 < byPillar[p].length);
+      if (!hasMore) break;
+    }
+    idx += 1;
+  }
+
+  return selected;
+}
+
 export function toPublicHiveResult(result: HiveScoreResult): PublicHiveScoreResult {
+  const nowMs = Date.now();
   return {
     topic: result.topic,
+    ...(result.arena != null ? { arena: result.arena } : {}),
     hive: result.hive,
     tier: result.tier,
     delta7d: result.delta7d,
     sharePct: result.sharePct,
+    ...(result.shareArenaPct != null ? { shareArenaPct: result.shareArenaPct } : {}),
     rank: result.rank,
+    ...(result.rankArena != null ? { rankArena: result.rankArena } : {}),
+    ...(result.arenaCount != null ? { arenaCount: result.arenaCount } : {}),
+    ...(result.totalCount != null ? { totalCount: result.totalCount } : {}),
     quality: {
       signalToNoise: result.quality.signalToNoise,
       voiceBreadth: result.quality.voiceBreadth,
     },
+    pillars: result.pillars,
+    drivers: selectTopHiveDrivers(result.drivers || [], nowMs, 5),
     history: result.history.map((point) => ({ date: point.date, hive: point.hive })),
+    historySource: result.historySource || "modelled",
+    ...(result.snapshotAt !== undefined ? { snapshotAt: result.snapshotAt } : {}),
     updatedAt: result.updatedAt,
   };
 }
@@ -1282,19 +1534,22 @@ export function toPublicHiveResult(result: HiveScoreResult): PublicHiveScoreResu
 export async function computeTopicHive(
   topic: string,
   wikiArticle?: string,
+  aliases?: string[],
 ): Promise<HiveScoreResult> {
-  const key = `${topic.trim().toLowerCase()}::${(wikiArticle || "").toLowerCase()}`;
+  const key = `${topic.trim().toLowerCase()}::${(wikiArticle || "").toLowerCase()}::${(aliases || []).join("|").toLowerCase()}`;
   const cached = topicCache.get(key);
   if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
     return cached.data;
   }
 
+  const providerQuery = buildDisambiguatedQuery(topic, aliases, wikiArticle);
+
   const [trends, news, youtube, wikipedia, discussion] = await Promise.all([
     fetchGoogleDailyTrends(),
-    fetchNewsSignal(topic),
-    fetchYoutubeSignal(topic),
+    fetchNewsSignal(topic, providerQuery),
+    fetchYoutubeSignal(topic, providerQuery),
     fetchWikipediaSignal(wikiArticle || topic.replace(/\s+/g, "_")),
-    fetchDiscussionSignal(topic),
+    fetchDiscussionSignal(topic, providerQuery),
   ]);
 
   const search = await fetchSearchSignal(topic, trends);
@@ -1332,6 +1587,11 @@ export async function computeTopicHive(
       duplicatesFiltered: news.duplicatesFiltered,
     },
     pillars,
+    drivers: selectTopHiveDrivers([
+      ...(news.drivers || []),
+      ...(youtube.drivers || []),
+      ...(discussion.drivers || []),
+    ]),
     details: {
       news24h: news.news24h,
       news7d: news.news7d,
@@ -1354,78 +1614,403 @@ export async function computeTopicHive(
   return result;
 }
 
-export async function getHiveBatch(
-  entries: Array<{ id: string; topic: string; wiki?: string }>,
+type RegistryEntityEntry = {
+  id: string;
+  topic: string;
+  wiki?: string;
+  arena?: string;
+  aliases?: string[];
+};
+
+let registryUniverseCache: {
+  timestamp: number;
+  results: Record<string, HiveScoreResult>;
+} | null = null;
+
+async function loadActiveRegistryEntities(): Promise<RegistryEntityEntry[]> {
+  const dbUrl = typeof process !== "undefined" ? process.env?.["DATABASE_URL"] : undefined;
+  if (dbUrl) {
+    try {
+      const { default: postgres } = await import("postgres");
+      const sql = postgres(dbUrl, { ssl: "require", max: 1, idle_timeout: 5 });
+      try {
+        const rows = await sql<
+          Array<{
+            id: string;
+            name: string;
+            arena: string;
+            wikipedia_article: string | null;
+            aliases: string[] | null;
+          }>
+        >`
+          SELECT id, name, arena, wikipedia_article, aliases
+          FROM public.entities
+          WHERE is_active = true
+          ORDER BY created_at DESC
+        `;
+        if (rows.length > 0) {
+          return rows.map((r) => ({
+            id: r.id,
+            topic: r.name,
+            arena: r.arena,
+            ...(r.wikipedia_article ? { wiki: r.wikipedia_article } : {}),
+            ...(Array.isArray(r.aliases) && r.aliases.length > 0 ? { aliases: r.aliases } : {}),
+          }));
+        }
+      } finally {
+        await sql.end({ timeout: 2 });
+      }
+    } catch {
+      // Fall through to Supabase REST fallback
+    }
+  }
+
+  const sbUrl =
+    typeof process !== "undefined"
+      ? process.env?.["VITE_SUPABASE_URL"] || process.env?.["SUPABASE_URL"]
+      : undefined;
+  const sbKey =
+    typeof process !== "undefined"
+      ? process.env?.["VITE_SUPABASE_PUBLISHABLE_KEY"] || process.env?.["SUPABASE_ANON_KEY"]
+      : undefined;
+  if (sbUrl && sbKey) {
+    try {
+      const res = await fetch(
+        `${sbUrl.replace(/\/$/, "")}/rest/v1/entities?is_active=eq.true&select=id,name,arena,wikipedia_article`,
+        {
+          headers: {
+            apikey: sbKey,
+            Authorization: `Bearer ${sbKey}`,
+            Accept: "application/json",
+          },
+        },
+      );
+      if (res.ok) {
+        const rows = (await res.json()) as Array<{
+          id: string;
+          name: string;
+          arena: string;
+          wikipedia_article: string | null;
+        }>;
+        if (Array.isArray(rows) && rows.length > 0) {
+          return rows.map((r) => ({
+            id: r.id,
+            topic: r.name,
+            arena: r.arena,
+            ...(r.wikipedia_article ? { wiki: r.wikipedia_article } : {}),
+          }));
+        }
+      }
+    } catch {
+      // Fall back to caller-supplied entries if registry unavailable
+    }
+  }
+
+  return [];
+}
+
+function applyFixedUniverseShares(
+  scored: Record<string, HiveScoreResult>,
+  arenaById: Map<string, string>,
+): Record<string, HiveScoreResult> {
+  const allIds = Object.keys(scored);
+  const totalCount = allIds.length;
+  const overallShares = computeHiveShares(scored);
+
+  // Group by arena and compute per-arena shares summing to 100% (±0.1 rounding)
+  const byArena = new Map<string, Record<string, HiveScoreResult>>();
+  for (const id of allIds) {
+    const arena = arenaById.get(id) || scored[id]?.arena || "general";
+    if (!byArena.has(arena)) byArena.set(arena, {});
+    byArena.get(arena)![id] = scored[id]!;
+  }
+
+  const arenaSharesById = new Map<
+    string,
+    { arena: string; shareArenaPct: number; rankArena: number; arenaCount: number }
+  >();
+  for (const [arena, group] of byArena.entries()) {
+    const groupShares = computeHiveShares(group);
+    const arenaCount = Object.keys(group).length;
+    for (const [id, info] of Object.entries(groupShares)) {
+      arenaSharesById.set(id, {
+        arena,
+        shareArenaPct: info.sharePct,
+        rankArena: info.rank,
+        arenaCount,
+      });
+    }
+  }
+
+  const enriched: Record<string, HiveScoreResult> = {};
+  for (const id of allIds) {
+    const current = scored[id]!;
+    const overall = overallShares[id];
+    const arenaInfo = arenaSharesById.get(id);
+    enriched[id] = {
+      ...current,
+      arena: arenaInfo?.arena ?? current.arena ?? null,
+      sharePct: overall?.sharePct ?? null,
+      rank: overall?.rank ?? null,
+      shareArenaPct: arenaInfo?.shareArenaPct ?? null,
+      rankArena: arenaInfo?.rankArena ?? null,
+      arenaCount: arenaInfo?.arenaCount ?? null,
+      totalCount,
+    };
+  }
+  return enriched;
+}
+
+async function loadStoredHiveSnapshots(): Promise<{
+  latestSnapshotAt: string | null;
+  byTopic: Map<string, Array<{ date: string; hive: number }>>;
+}> {
+  const byTopic = new Map<string, Array<{ date: string; hive: number }>>();
+  let latestSnapshotAt: string | null = null;
+
+  const ingestRows = (
+    rows: Array<{ topic_id: string; snapshot_date: string; hive: number; snapshot_at?: string; updated_at?: string }>,
+  ) => {
+    const perTopicDay = new Map<string, Map<string, number>>();
+    for (const row of rows) {
+      const ts = row.snapshot_at || row.updated_at || null;
+      if (ts && (!latestSnapshotAt || ts > latestSnapshotAt)) {
+        latestSnapshotAt = ts;
+      }
+      const dateStr = String(row.snapshot_date || "").slice(0, 10);
+      if (!dateStr || typeof row.hive !== "number") continue;
+      if (!perTopicDay.has(row.topic_id)) perTopicDay.set(row.topic_id, new Map());
+      // Keep latest snapshot per day (rows ordered ASC or overwrite with latest)
+      perTopicDay.get(row.topic_id)!.set(dateStr, clampScore(row.hive));
+    }
+    for (const [topicId, dayMap] of perTopicDay.entries()) {
+      const series = Array.from(dayMap.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([date, hive]) => ({ date, hive }));
+      byTopic.set(topicId, series);
+    }
+  };
+
+  const dbUrl = typeof process !== "undefined" ? process.env?.["DATABASE_URL"] : undefined;
+  if (dbUrl) {
+    try {
+      const { default: postgres } = await import("postgres");
+      const sql = postgres(dbUrl, { ssl: "require", max: 1, idle_timeout: 5 });
+      try {
+        const rows = await sql<
+          Array<{ topic_id: string; snapshot_date: string; hive: number; snapshot_at: string }>
+        >`
+          SELECT topic_id, snapshot_date::text AS snapshot_date, hive, snapshot_at::text AS snapshot_at
+          FROM public.hive_snapshots
+          WHERE snapshot_at >= now() - interval '90 days'
+          ORDER BY snapshot_at ASC
+        `;
+        ingestRows(rows);
+        return { latestSnapshotAt, byTopic };
+      } finally {
+        await sql.end({ timeout: 2 });
+      }
+    } catch {
+      // Fall through to Supabase REST
+    }
+  }
+
+  const sbUrl =
+    typeof process !== "undefined"
+      ? process.env?.["VITE_SUPABASE_URL"] || process.env?.["SUPABASE_URL"]
+      : undefined;
+  const sbKey =
+    typeof process !== "undefined"
+      ? process.env?.["VITE_SUPABASE_PUBLISHABLE_KEY"] || process.env?.["SUPABASE_ANON_KEY"]
+      : undefined;
+  if (sbUrl && sbKey) {
+    try {
+      const res = await fetch(
+        `${sbUrl.replace(/\/$/, "")}/rest/v1/hive_snapshots?select=topic_id,snapshot_date,hive,snapshot_at&order=snapshot_at.asc&limit=2000`,
+        {
+          headers: {
+            apikey: sbKey,
+            Authorization: `Bearer ${sbKey}`,
+            Accept: "application/json",
+          },
+        },
+      );
+      if (res.ok) {
+        const rows = (await res.json()) as Array<{
+          topic_id: string;
+          snapshot_date: string;
+          hive: number;
+          snapshot_at: string;
+        }>;
+        if (Array.isArray(rows)) ingestRows(rows);
+      }
+    } catch {
+      // Non-fatal fallback
+    }
+  }
+
+  return { latestSnapshotAt, byTopic };
+}
+
+export async function getRegistryHiveUniverse(
+  forceRefresh = false,
 ): Promise<Record<string, HiveScoreResult>> {
-  const limited = entries.slice(0, 24);
-  const results: Record<string, HiveScoreResult> = {};
-  for (let i = 0; i < limited.length; i += 4) {
-    const batch = limited.slice(i, i + 4);
+  if (
+    !forceRefresh &&
+    registryUniverseCache &&
+    Date.now() - registryUniverseCache.timestamp < CACHE_TTL_MS
+  ) {
+    return registryUniverseCache.results;
+  }
+
+  const [registry, storedSnapshots] = await Promise.all([
+    loadActiveRegistryEntities(),
+    loadStoredHiveSnapshots(),
+  ]);
+  if (registry.length === 0) return {};
+
+  const scored: Record<string, HiveScoreResult> = {};
+  const arenaById = new Map<string, string>();
+  for (let i = 0; i < registry.length; i += 4) {
+    const batch = registry.slice(i, i + 4);
     const settled = await Promise.all(
-      batch.map(async (item) => [item.id, await computeTopicHive(item.topic, item.wiki)] as const),
+      batch.map(async (item) => {
+        if (item.arena) arenaById.set(item.id, item.arena);
+        const computed = await computeTopicHive(item.topic, item.wiki, item.aliases);
+        const realSeries = storedSnapshots.byTopic.get(item.id) || [];
+        const hasEnoughSnapshots = realSeries.length >= 7;
+        let finalHistory = computed.history;
+        if (hasEnoughSnapshots) {
+          finalHistory = realSeries.map((pt) => ({
+            date: pt.date,
+            hive: pt.hive,
+            wikiViews: null,
+            newsCount: 0,
+          }));
+        } else if (realSeries.length > 0) {
+          const snapMap = new Map(realSeries.map((p) => [p.date, p.hive]));
+          finalHistory = computed.history.map((pt) =>
+            snapMap.has(pt.date) ? { ...pt, hive: snapMap.get(pt.date)! } : pt,
+          );
+        }
+        return [
+          item.id,
+          {
+            ...computed,
+            history: finalHistory,
+            historySource: hasEnoughSnapshots ? ("snapshots" as const) : ("modelled" as const),
+            snapshotAt: storedSnapshots.latestSnapshotAt,
+          },
+        ] as const;
+      }),
+    );
+    for (const [id, value] of settled) {
+      scored[id] = value;
+    }
+  }
+
+  const enriched = applyFixedUniverseShares(scored, arenaById);
+  registryUniverseCache = { timestamp: Date.now(), results: enriched };
+  return enriched;
+}
+
+export async function getHiveBatch(
+  entries: Array<{ id: string; topic: string; wiki?: string; arena?: string }>,
+): Promise<Record<string, HiveScoreResult>> {
+  const universe = await getRegistryHiveUniverse();
+  if (Object.keys(universe).length > 0) {
+    if (entries.length === 0) return universe;
+    const subset: Record<string, HiveScoreResult> = {};
+    for (const item of entries) {
+      if (universe[item.id]) {
+        subset[item.id] = universe[item.id]!;
+      } else {
+        subset[item.id] = await computeTopicHive(item.topic, item.wiki);
+      }
+    }
+    return subset;
+  }
+
+  // Fallback when running without DB registry (e.g. isolated unit tests)
+  const results: Record<string, HiveScoreResult> = {};
+  const arenaById = new Map<string, string>();
+  for (let i = 0; i < entries.length; i += 4) {
+    const batch = entries.slice(i, i + 4);
+    const settled = await Promise.all(
+      batch.map(async (item) => {
+        if (item.arena) arenaById.set(item.id, item.arena);
+        return [item.id, await computeTopicHive(item.topic, item.wiki)] as const;
+      }),
     );
     for (const [id, value] of settled) {
       results[id] = value;
     }
   }
 
-  const shares = computeHiveShares(results);
-  for (const id of Object.keys(results)) {
-    const current = results[id];
-    const shareInfo = shares[id];
-    if (current && shareInfo) {
-      results[id] = {
-        ...current,
-        sharePct: shareInfo.sharePct,
-        rank: shareInfo.rank,
-      };
-    }
-  }
-  return results;
+  return applyFixedUniverseShares(results, arenaById);
 }
 
 export async function persistHiveSnapshots(
-  results: Record<string, PublicHiveScoreResult>,
-): Promise<void> {
+  results: Record<string, HiveScoreResult | PublicHiveScoreResult>,
+): Promise<{ inserted: number; snapshotAt: string }> {
   const dbUrl = typeof process !== "undefined" ? process.env?.["DATABASE_URL"] : undefined;
   const entries = Object.entries(results);
-  if (!dbUrl || entries.length === 0) return;
+  if (!dbUrl) {
+    throw new Error("[hive-snapshot-cron] DATABASE_URL is not configured.");
+  }
+  if (entries.length === 0) {
+    throw new Error("[hive-snapshot-cron] No entities available to snapshot.");
+  }
 
+  const { default: postgres } = await import("postgres");
+  const sql = postgres(dbUrl, { ssl: "require", max: 1, idle_timeout: 5 });
+  const nowIso = new Date().toISOString();
+  const snapshotDate = nowIso.slice(0, 10);
   try {
-    const { default: postgres } = await import("postgres");
-    const sql = postgres(dbUrl, { ssl: "require", max: 1, idle_timeout: 5 });
-    const snapshotDate = new Date().toISOString().slice(0, 10);
-    try {
-      for (const [topicId, item] of entries) {
-        await sql`
-          INSERT INTO public.hive_snapshots (
-            topic_id, snapshot_date, hive, tier, delta_7d, share_pct, rank, history, updated_at
-          )
-          VALUES (
-            ${topicId},
-            ${snapshotDate},
-            ${item.hive},
-            ${item.tier},
-            ${item.delta7d},
-            ${item.sharePct},
-            ${item.rank},
-            ${sql.json(item.history)},
-            now()
-          )
-          ON CONFLICT (topic_id, snapshot_date) DO UPDATE SET
-            hive = EXCLUDED.hive,
-            tier = EXCLUDED.tier,
-            delta_7d = EXCLUDED.delta_7d,
-            share_pct = EXCLUDED.share_pct,
-            rank = EXCLUDED.rank,
-            history = EXCLUDED.history,
-            updated_at = now()
-        `;
-      }
-    } finally {
-      await sql.end({ timeout: 2 });
+    for (const [topicId, item] of entries) {
+      const pillars = "pillars" in item && item.pillars ? item.pillars : {};
+      await sql`
+        INSERT INTO public.hive_snapshots (
+          topic_id,
+          snapshot_date,
+          snapshot_at,
+          hive,
+          tier,
+          delta_7d,
+          share_pct,
+          share_arena,
+          share_overall,
+          rank,
+          rank_arena,
+          rank_overall,
+          pillars,
+          history,
+          updated_at
+        )
+        VALUES (
+          ${topicId},
+          ${snapshotDate},
+          ${nowIso},
+          ${item.hive},
+          ${item.tier},
+          ${item.delta7d},
+          ${item.sharePct},
+          ${item.shareArenaPct ?? null},
+          ${item.sharePct},
+          ${item.rank},
+          ${item.rankArena ?? null},
+          ${item.rank},
+          ${sql.json(pillars)},
+          ${sql.json(item.history)},
+          ${nowIso}
+        )
+      `;
     }
-  } catch {
-    // Non-fatal: live scoring continues even if DB persistence is unavailable
+    return { inserted: entries.length, snapshotAt: nowIso };
+  } catch (err) {
+    console.error("[hive-snapshot-cron] Failed to persist hive_snapshots:", err);
+    throw err;
+  } finally {
+    await sql.end({ timeout: 2 });
   }
 }

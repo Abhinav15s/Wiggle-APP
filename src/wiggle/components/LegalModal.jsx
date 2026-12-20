@@ -1,5 +1,6 @@
 import EditorialDialog from "./EditorialDialog";
 import { Button } from "@/components/ui/button";
+import { FEATURE_FORECASTING } from "@/lib/featureFlags";
 import React, { useState, useRef } from "react";
 import { Shield, Scroll, Sparkle, Scales, Wheelchair, Pulse } from "@phosphor-icons/react";
 const LegalModal = ({ isOpen, onClose, initialTab = "ai" }) => {
@@ -33,7 +34,11 @@ const LegalModal = ({ isOpen, onClose, initialTab = "ai" }) => {
   if (!isOpen) return null;
   const tabs = [
     { id: "ai", label: "AI Disclaimer", icon: Sparkle },
-    { id: "signals", label: "Forecasting & Telemetry", icon: Pulse },
+    {
+      id: "signals",
+      label: FEATURE_FORECASTING ? "Forecasting & Telemetry" : "Attention & Telemetry",
+      icon: Pulse,
+    },
     { id: "fairuse", label: "Fair Use", icon: Scales },
     { id: "privacy", label: "Privacy Policy", icon: Shield },
     { id: "terms", label: "Terms of Service", icon: Scroll },
@@ -103,31 +108,30 @@ const LegalModal = ({ isOpen, onClose, initialTab = "ai" }) => {
           {activeTab === "signals" && (
             <div className="space-y-4">
               <h3 className="editorial-section-title">
-                Epistemic Meta-Terminal &amp; UK Regulatory Disclosure
+                Attention Telemetry &amp; UK Regulatory Disclosure
               </h3>
               <p>
-                <strong className="text-foreground">Wiggle Room</strong> is a read-only epistemic
-                &amp; attention meta-terminal that compares verified empirical evidence against
-                public forecasting consensus and live attention velocity (Wikimedia pageviews,
-                search trends, and open repositories).
+                <strong className="text-foreground">Wiggle Room</strong> is a read-only mindshare
+                and attention intelligence terminal that measures public attention velocity across
+                news coverage, video, Wikipedia readership, search interest, and open developer
+                discussions.
               </p>
               <div className="bg-primary/10 border-l-2 border-primary rounded-r-lg p-4 font-sans text-xs text-primary/90 leading-relaxed">
                 <strong>IMPORTANT UK FCA &amp; GAMBLING COMMISSION NOTICE:</strong> Wiggle Room is
                 an independent data and research terminal. Wiggle Room is NOT a licensed betting
                 intermediary under the UK Gambling Act 2005, nor an authorized financial services
                 provider, exchange, or investment advisor under the UK Financial Conduct Authority
-                (FCA). Users cannot wager, deposit, stake, or win real money, cryptocurrency, or
-                anything of monetary value on forecast outcomes.
+                (FCA). Nothing on Wiggle Room is a financial instrument, wager, or investment
+                recommendation.
               </div>
               <h4 className="font-bold text-foreground text-sm sm:text-base mt-4 mb-2">
-                Non-Monetary Calibration &amp; Simulated History
+                Attention Metrics &amp; Historical Snapshots
               </h4>
               <p>
-                Personal calibration calls and reputation points (<code>rep</code>) are 100%
-                free-to-play epistemic accuracy metrics with zero monetary value. Where historical
-                intraday orderbook microstructure is interpolated for visual benchmarking alongside
-                live Wikimedia and filing snapshots, it is provided strictly for analytical
-                illustration and is not a financial instrument or tradable orderbook.
+                Hive scores (0–100) and mindshare percentages measure relative public attention, not
+                asset prices or investment outcomes. Where historical series are interpolated from
+                readership and coverage telemetry before scheduled snapshots accumulate, they are
+                labelled as modelled history for analytical illustration.
               </p>
             </div>
           )}
@@ -168,7 +172,7 @@ const LegalModal = ({ isOpen, onClose, initialTab = "ai" }) => {
           {activeTab === "privacy" && (
             <div className="space-y-5">
               <h3>Privacy policy</h3>
-              <p>How Wiggle Room handles your account, predictions, and visits to Signals.</p>
+              <p>How Wiggle Room handles your account, watchlist, and visits to Mindshare.</p>
               <h4>Accounts &amp; submissions</h4>
               <p>
                 Our authentication provider stores your account email, display name, and sign-in
@@ -177,22 +181,18 @@ const LegalModal = ({ isOpen, onClose, initialTab = "ai" }) => {
                 information that keeps you signed in.
               </p>
               <p>
-                Recorded forecasts and proposals are stored with the information you submit.
+                Entity suggestions and complaint notices are stored with the information you submit.
                 Complaint notices include your legal name, email, the disputed words, and your
-                explanation so the site operator can review the notice. Published predictions and
-                evidence may be visible to other readers; complaint contact details are not part of
-                the public catalogue.
+                explanation so the site operator can review the notice. Approved entities may be
+                visible to other readers; complaint contact details are not part of the public
+                catalogue.
               </p>
               <h4>Browser storage</h4>
               <p>
-                Your watchlist and guest quick calls are saved in this browser. When you sign in,
-                eligible quick calls on open published signals are saved to your profile without
-                replacing calls already on your account. Source-preview practice picks stay in this
-                browser and are not scored or included in crowd totals. Public crowd comparisons
-                show only combined profile-call counts, not individual readers’ identities. The
-                storage notice saves its dismissal locally; it does not send an analytics consent
-                choice to Google Consent Mode. Clearing browser storage removes locally saved picks
-                and preferences and may sign you out.
+                Your entity watchlist is saved in this browser and synced to your account when
+                signed in. The storage notice saves its dismissal locally; it does not send an
+                analytics consent choice to Google Consent Mode. Clearing browser storage removes
+                locally saved watchlist items and preferences and may sign you out.
               </p>
               <h4>Visitor analytics</h4>
               <p>

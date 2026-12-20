@@ -452,6 +452,14 @@ export default function HiveGraph({ signal }) {
               Range {periodMin}–{periodMax}
             </span>
           )}
+          {hasData && (
+            <span className="text-muted-foreground/80">
+              ·{" "}
+              {signal?.hiveHistorySource === "snapshots"
+                ? "Live snapshot history"
+                : "Modelled history (collecting snapshots)"}
+            </span>
+          )}
         </div>
 
         {hasData && (

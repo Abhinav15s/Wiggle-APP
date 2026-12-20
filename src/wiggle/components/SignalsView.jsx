@@ -1,21 +1,15 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Compass,
   Bookmark,
-  Target,
   SlidersHorizontal,
   ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Trophy,
   BarChart3,
-  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "../WorkspaceLayout";
-import { CURATED_SIGNALS } from "../utils/signals/signalsSeedData";
+import { CURATED_ENTITIES } from "../utils/signals/entitiesSeedData";
 import {
-  fetchObservableSignals,
+  fetchActiveEntities,
   submitQuickVote,
   fetchSignalsLeaderboard,
 } from "../utils/signals/signalsService";
@@ -34,12 +28,14 @@ import { ProposeTopicModal } from "./signals/ProposeTopicModal";
 import { ReportModal } from "./signals/ReportModal";
 import { ResolutionCriteriaModal } from "./signals/ResolutionCriteriaModal";
 import { ScoringMethodologyModal } from "./signals/ScoringMethodologyModal";
+import { FEATURE_FORECASTING } from "@/lib/featureFlags";
 import SignalExplore from "./signals/SignalExplore";
 import SignalWorkspace from "./signals/SignalWorkspace";
 import HiveShareBreakdown from "./signals/HiveShareBreakdown";
 import {
   EntityBadge,
   categoryNames,
+  getPublicArenas,
   signalCategory,
   evidencePercent,
   hiveScoreValue,
@@ -49,18 +45,32 @@ import {
 import useQuickCalls from "./signals/useQuickCalls";
 import { callLabels } from "../utils/signals/quickCallRules";
 
+const INITIAL_ENTITIES = CURATED_ENTITIES.map((e) => ({
+  ...e,
+  entityName: e.name,
+  title: e.name,
+  domain:
+    e.arena === "culture"
+      ? "attention"
+      : e.arena === "politics"
+        ? "politics"
+        : e.arena === "macro"
+          ? "business_macro"
+          : e.arena === "crypto"
+            ? "crypto"
+            : "ai_tech",
+  forecasterCount: 0,
+  topForecasters: [],
+}));
+
 export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
-  const [signals, setSignals] = useState(() =>
-    CURATED_SIGNALS.map((s) => ({ ...s, forecasterCount: 0, topForecasters: [] })),
-  );
+  const [signals, setSignals] = useState(INITIAL_ENTITIES);
   const [preview, setPreview] = useState(true);
   const [selectedId, setSelectedId] = useState(initialSignalId || null);
   const [view, setView] = useState(() => {
-    if (typeof window === "undefined") return "discover";
+    if (typeof window === "undefined") return "attention";
     const param = new URLSearchParams(window.location.search).get("view");
-    return param && ["discover", "attention", "watchlist", "record"].includes(param)
-      ? param
-      : "discover";
+    return param && ["attention", "watchlist"].includes(param) ? param : "attention";
   });
   const workspace = useWorkspace();
   const [localQuery, setLocalQuery] = useState("");
@@ -86,8 +96,10 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
     let alive = true;
     let guestIds = [];
     try {
-      const saved = JSON.parse(localStorage.getItem("wr_signals_watchlist") || "[]");
-      if (Array.isArray(saved)) guestIds = saved;
+      const entitySaved = JSON.parse(localStorage.getItem("wr_entity_watchlist") || "null");
+      const legacySaved = JSON.parse(localStorage.getItem("wr_signals_watchlist") || "[]");
+      if (Array.isArray(entitySaved)) guestIds = entitySaved;
+      else if (Array.isArray(legacySaved)) guestIds = legacySaved;
     } catch {}
 
     if (!user?.id) {
@@ -102,6 +114,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
         if (guestIds.length > 0) {
           await syncAccountWatchlist(guestIds, user.id);
           try {
+            localStorage.removeItem("wr_entity_watchlist");
             localStorage.removeItem("wr_signals_watchlist");
           } catch {}
         }
@@ -125,7 +138,9 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
         const hasAny = Boolean(liveState.quotes) || Object.keys(liveState.hive || {}).length > 0;
         if (!hasAny) return;
         setSignals((prev) => mergeLiveSignalData(prev.length ? prev : baseSignals, liveState));
-        setLiveFeed({ status: "live", updatedAt: new Date().toISOString() });
+        const snapshotAt =
+          Object.values(liveState.hive || {}).find((item) => item?.snapshotAt)?.snapshotAt || null;
+        setLiveFeed({ status: "live", updatedAt: snapshotAt });
       };
 
       Promise.allSettled([
@@ -145,7 +160,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
       });
     };
 
-    fetchObservableSignals(user?.id)
+    fetchActiveEntities()
       .then((data) => {
         if (!alive) return;
         if (data.length) {
@@ -153,11 +168,11 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
           setPreview(false);
           applyLiveFeeds(data);
         } else {
-          applyLiveFeeds(CURATED_SIGNALS);
+          applyLiveFeeds(INITIAL_ENTITIES);
         }
       })
       .catch(() => {
-        if (alive) applyLiveFeeds(CURATED_SIGNALS);
+        if (alive) applyLiveFeeds(INITIAL_ENTITIES);
       });
     fetchSignalsLeaderboard()
       .then((data) => {
@@ -178,20 +193,31 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
   useEffect(() => {
     const act = (event) => {
       const { type, view: nextView } = event.detail || {};
-      if (type === "view" && ["discover", "attention", "watchlist", "record"].includes(nextView))
-        changeView(nextView);
+      if (type === "view" && ["attention", "watchlist"].includes(nextView)) changeView(nextView);
+      else if (type === "view" && nextView === "discover") changeView("attention");
       else if (type === "propose") setModal("propose");
       else if (type === "methodology") setModal("methodology");
       else if (type === "search") {
         setSelectedId(null);
-        setView((prev) => (prev === "record" ? "discover" : prev));
+        setView((prev) => (prev === "watchlist" ? "watchlist" : "attention"));
       }
     };
     window.addEventListener("wr-signals-action", act);
     return () => window.removeEventListener("wr-signals-action", act);
   }, []);
   useEffect(() => {
-    const sync = () => setSelectedId(new URLSearchParams(window.location.search).get("signal"));
+    const sync = () => {
+      const entityMatch = window.location.pathname.match(/^\/entity\/([^/?#]+)/);
+      if (entityMatch?.[1]) {
+        try {
+          setSelectedId(decodeURIComponent(entityMatch[1]));
+        } catch {
+          setSelectedId(entityMatch[1]);
+        }
+        return;
+      }
+      setSelectedId(new URLSearchParams(window.location.search).get("signal"));
+    };
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, []);
@@ -203,10 +229,23 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
       window.history.replaceState(window.history.state, "", url);
     }
   }, []);
-  const selected = signals.find((s) => s.id === selectedId);
+  const publicArenas = useMemo(() => getPublicArenas(signals), [signals]);
+  const publicSignals = useMemo(
+    () =>
+      publicArenas.size > 0
+        ? signals.filter((s) => publicArenas.has(signalCategory(s)))
+        : signals,
+    [signals, publicArenas],
+  );
+  const selected = signals.find((s) => {
+    if (!selectedId) return false;
+    if (s.id === selectedId || s.slug === selectedId) return true;
+    const needle = String(selectedId).toLowerCase();
+    return s.id?.toLowerCase() === needle || s.slug?.toLowerCase() === needle;
+  });
   const filtered = useMemo(
     () =>
-      signals
+      publicSignals
         .filter(
           (s) =>
             (view !== "watchlist" || watchlist.includes(s.id)) &&
@@ -222,17 +261,11 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
               (a.hiveScore ?? a.rawCrowdProbability ?? 0)
             );
           }
-          if (sort === "evidence") {
-            return evidencePercent(b) - evidencePercent(a);
+          if (sort === "share") {
+            return (b.hiveSharePct ?? 0) - (a.hiveSharePct ?? 0);
           }
-          if (sort === "gap") {
-            return (
-              Math.abs((b.hiveScore ?? b.rawCrowdProbability ?? 0) - evidencePercent(b)) -
-              Math.abs((a.hiveScore ?? a.rawCrowdProbability ?? 0) - evidencePercent(a))
-            );
-          }
-          if (sort === "closing") {
-            return new Date(a.closesAt) - new Date(b.closesAt);
+          if (sort === "movers") {
+            return (b.hiveDelta7d ?? 0) - (a.hiveDelta7d ?? 0);
           }
           const FEATURED_PRIORITY = {
             "sig-us-funding-cr-2026": 0,
@@ -247,14 +280,19 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
           const DOMAIN_ORDER = { politics: 0, culture: 1, macro: 2, tech: 3, crypto: 4 };
           return (DOMAIN_ORDER[signalCategory(a)] ?? 5) - (DOMAIN_ORDER[signalCategory(b)] ?? 5);
         }),
-    [signals, view, watchlist, category, query, sort],
+    [publicSignals, view, watchlist, category, query, sort],
   );
-  function navigateSignal(id) {
-    const url = new URL(window.location.href);
-    if (id) url.searchParams.set("signal", id);
-    else url.searchParams.delete("signal");
-    window.history.pushState(window.history.state, "", url);
-    setSelectedId(id);
+  function navigateSignal(idOrSlug) {
+    if (typeof window !== "undefined") {
+      if (idOrSlug) {
+        const target = signals.find((s) => s.id === idOrSlug || s.slug === idOrSlug);
+        const slug = target?.slug || idOrSlug;
+        window.history.pushState(window.history.state, "", `/entity/${encodeURIComponent(slug)}`);
+      } else {
+        window.history.pushState(window.history.state, "", "/");
+      }
+    }
+    setSelectedId(idOrSlug);
     setFeedback("");
     setDirection("YES");
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -276,7 +314,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
       op.catch(() => {});
     } else {
       try {
-        localStorage.setItem("wr_signals_watchlist", JSON.stringify(next));
+        localStorage.setItem("wr_entity_watchlist", JSON.stringify(next));
       } catch {}
     }
   }
@@ -311,12 +349,13 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
   async function share() {
     if (!selected) return;
     try {
+      const slug = selected.slug || selected.id;
       await navigator.clipboard.writeText(
-        `${window.location.origin}/?signal=${encodeURIComponent(selected.id)}`,
+        `${window.location.origin}/entity/${encodeURIComponent(slug)}`,
       );
-      setFeedback("Prediction link copied.");
+      setFeedback("Entity link copied.");
     } catch {
-      setFeedback("Copy the prediction address from your browser.");
+      setFeedback("Copy the entity address from your browser.");
     }
   }
   function download() {
@@ -353,10 +392,8 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
           className="forecast-nav-list scroll-fade-x flex items-center gap-1 sm:gap-1.5 min-w-0"
         >
           {[
-            ["discover", "Discover", Compass],
-            ["attention", "Attention", BarChart3],
+            ["attention", "Mindshare", BarChart3],
             ["watchlist", "Watchlist", Bookmark],
-            ["record", "Track record", Target],
           ].map(([id, label, Icon]) => {
             const isActive = view === id && !selected;
             return (
@@ -368,8 +405,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
                 onClick={() => changeView(id)}
               >
                 <Icon className="forecast-nav-icon size-4" />
-                <span className={id === "record" ? "forecast-nav-label-full" : ""}>{label}</span>
-                {id === "record" && <span className="forecast-nav-label-short">Record</span>}
+                <span>{label}</span>
                 {id === "watchlist" && watchlist.length > 0 && (
                   <span className="ml-0.5 rounded-full bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary leading-none tabular-nums">
                     {watchlist.length}
@@ -389,7 +425,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
                   className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-card/80 transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="size-3.5" />
-                  <span>All signals</span>
+                  <span>{view === "watchlist" ? "Watchlist" : "Mindshare"}</span>
                 </button>
                 <span aria-hidden="true" className="text-border">
                   /
@@ -399,7 +435,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
                   onClick={() => {
                     const cat = signalCategory(selected);
                     navigateSignal(null);
-                    setView("discover");
+                    setView("attention");
                     setCategory(cat);
                   }}
                   className="rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
@@ -414,42 +450,44 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
                 </span>
               </div>
             </>
-          ) : (view === "discover" || view === "watchlist") ? (
+          ) : (
             <>
               <span className="h-4 w-px bg-border mx-1 sm:mx-2 shrink-0" aria-hidden="true" />
-              <div className="flex items-center gap-1 shrink-0" role="group" aria-label="Categories">
-                {Object.entries(categoryNames).map(([id, label]) => {
-                  const isCatActive = category === id;
-                  return (
-                    <Button
-                      key={id}
-                      variant="ghost"
-                      size="sm"
-                      aria-pressed={isCatActive}
-                      className={`shrink-0 h-7 rounded-full px-3 text-xs transition-colors ${
-                        isCatActive
-                          ? "bg-primary/15 text-primary border border-primary/35 font-medium hover:bg-primary/20"
-                          : "text-muted-foreground hover:text-foreground hover:bg-card/70"
-                      }`}
-                      onClick={(e) => {
-                        setCategory(id);
-                        e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
-                      }}
-                    >
-                      {label}
-                    </Button>
-                  );
-                })}
+              <div className="flex items-center gap-1 shrink-0" role="group" aria-label="Arenas">
+                {Object.entries(categoryNames)
+                  .filter(([id]) => id === "all" || publicArenas.size === 0 || publicArenas.has(id))
+                  .map(([id, label]) => {
+                    const isCatActive = category === id;
+                    return (
+                      <Button
+                        key={id}
+                        variant="ghost"
+                        size="sm"
+                        aria-pressed={isCatActive}
+                        className={`shrink-0 h-7 rounded-full px-3 text-xs transition-colors ${
+                          isCatActive
+                            ? "bg-primary/15 text-primary border border-primary/35 font-medium hover:bg-primary/20"
+                            : "text-muted-foreground hover:text-foreground hover:bg-card/70"
+                        }`}
+                        onClick={(e) => {
+                          setCategory(id);
+                          e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+                        }}
+                      >
+                        {id === "all" ? "All arenas" : label}
+                      </Button>
+                    );
+                  })}
               </div>
             </>
-          ) : null}
+          )}
         </div>
 
-        {!selected && (view === "discover" || view === "watchlist") && (
+        {!selected && view === "watchlist" && (
           <label className="forecast-sort flex items-center gap-1.5 rounded-md border border-border/75 bg-card/55 px-2.5 h-8 text-muted-foreground hover:border-border transition-colors shrink-0 cursor-pointer">
             <SlidersHorizontal className="size-3.5 shrink-0" />
             <select
-              aria-label="Sort signals"
+              aria-label="Sort topics"
               value={sort}
               onChange={(e) => setSort(e.target.value)}
               className="text-xs bg-transparent text-foreground pr-1 outline-none cursor-pointer"
@@ -460,14 +498,11 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
               <option value="hive" className="bg-card text-foreground">
                 Highest Hive
               </option>
-              <option value="evidence" className="bg-card text-foreground">
-                Highest evidence
+              <option value="share" className="bg-card text-foreground">
+                Highest share
               </option>
-              <option value="gap" className="bg-card text-foreground">
-                Largest gap
-              </option>
-              <option value="closing" className="bg-card text-foreground">
-                Closing soon
+              <option value="movers" className="bg-card text-foreground">
+                7D risers
               </option>
             </select>
           </label>
@@ -480,7 +515,8 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
                 liveFeed.status === "live" ? "bg-signal-positive" : "bg-signal-attention"
               }`}
             />
-            {liveFeed.status === "live" ? "Hive live" : "Hive index"} · {signals.length} entities
+            {liveFeed.status === "live" ? "Hive live" : "Hive index"} · {publicSignals.length}{" "}
+            entities
           </span>
         )}
       </nav>
@@ -494,333 +530,34 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
           )}
         </div>
       )}
-      {!user && quick.calls.length >= 2 && !claimDismissed && (
-        <section className="quick-call-claim" aria-label="Save your calls">
-          <div>
-            <strong>
-              {pluralize(quick.calls.length, preview ? "practice pick" : "call")} saved in this
-              browser.
-            </strong>
-            <p>
-              {preview
-                ? "Practice picks stay here. Your profile keeps future published calls."
-                : "Keep your published calls with your profile when you sign in."}
-            </p>
-          </div>
-          <div className="flex gap-2 shrink-0">
-            <Button size="sm" onClick={() => onOpenAuth?.("signup")}>
-              {preview ? "Create my profile" : "Save my calls"}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setClaimDismissed(true)}>
-              Not now
-            </Button>
-          </div>
-        </section>
-      )}
       {selected ? (
         <SignalWorkspace
           key={selected.id}
           signal={selected}
-          onBack={() => navigateSignal(null)}
+          signals={publicSignals}
+          onSelectSignal={(s) => navigateSignal(s.id)}
           saved={watchlist.includes(selected.id)}
           onSave={toggleSave}
-          direction={direction}
-          setDirection={setDirection}
-          busy={busy}
-          onCall={recordCall}
-          feedback={feedback}
-          user={user}
-          onRules={() => setModal("rules")}
           onMethodology={() => setModal("methodology")}
           onReport={() => setModal("report")}
           onShare={share}
           onDownload={download}
           preview={preview}
-          quick={quick}
-          liveFeed={liveFeed}
         />
       ) : view === "attention" ? (
         <HiveShareBreakdown
-          signals={signals}
-          onSelectCategory={(cat) => {
-            setView("discover");
-            setCategory(cat);
-            setQuery("");
-          }}
+          signals={publicSignals}
+          category={category}
+          onSelectCategory={(cat) => setCategory(cat)}
+          query={query}
+          onClearQuery={() => setQuery("")}
+          watchlist={watchlist}
+          onSave={toggleSave}
           onSelectSignal={(s) => navigateSignal(s.id)}
         />
-      ) : view === "record" ? (
-        <section className="forecast-record py-6 sm:py-8 space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="forecast-eyebrow mb-1.5">MEASURED AGAINST REALITY</p>
-              <h1 className="forecast-page-title">Track record</h1>
-              <p className="text-xs sm:text-[13px] text-muted-foreground mt-2 max-w-2xl leading-relaxed">
-                Timestamped directional calls and Brier-graded forecasts measured against verifiable
-                real-world outcomes.
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => setModal("methodology")}
-            >
-              <ShieldCheck className="size-3.5" />
-              Scoring methodology
-            </Button>
-          </div>
-
-          {(() => {
-            const activeQuickCalls = quick.calls.filter((c) =>
-              signals.some((s) => s.id === c.signalId),
-            );
-            const likelyCount = activeQuickCalls.filter(
-              (c) => c.direction === "underestimated",
-            ).length;
-            const unlikelyCount = activeQuickCalls.filter(
-              (c) => c.direction === "overhyped",
-            ).length;
-            const scoredSignals = signals.filter((s) => s.userForecast);
-
-            return (
-              <>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="rounded-[10px] border border-border/80 bg-card/50 p-4">
-                    <span className="text-xs text-muted-foreground">Quick calls recorded</span>
-                    <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
-                      <strong className="font-display text-2xl font-semibold text-foreground leading-none">
-                        {activeQuickCalls.length}
-                      </strong>
-                      <span className="text-[11px] font-mono text-muted-foreground">
-                        {likelyCount} Likely · {unlikelyCount} Unlikely
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="rounded-[10px] border border-border/80 bg-card/50 p-4">
-                    <span className="text-xs text-muted-foreground">Scored Brier forecasts</span>
-                    <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
-                      <strong className="font-display text-2xl font-semibold text-foreground leading-none">
-                        {user ? scoredSignals.length : "—"}
-                      </strong>
-                      <span className="text-[11px] font-mono text-muted-foreground">
-                        {user ? `Across ${signals.length} signals` : "Account required"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="rounded-[10px] border border-border/80 bg-card/50 p-4">
-                    <span className="text-xs text-muted-foreground">Calibration metric</span>
-                    <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
-                      <strong className="font-display text-lg font-semibold text-primary leading-none">
-                        Brier score
-                      </strong>
-                      <span className="text-[11px] font-mono text-muted-foreground">
-                        0.000 = perfect
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
-                  <div className="space-y-5">
-                    {/* Quick Calls Panel */}
-                    <div className="rounded-[10px] border border-border/80 bg-card/45 p-5">
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <h2 className="font-display text-lg font-semibold">Your quick calls</h2>
-                        <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
-                          {pluralize(activeQuickCalls.length, "call")}
-                        </span>
-                      </div>
-                      <p className="text-xs text-muted-foreground mb-4">
-                        Fast directional takes comparing online momentum against verified evidence.
-                      </p>
-
-                      {activeQuickCalls.length > 0 ? (
-                        <div className="divide-y divide-border/60 border-t border-border/60">
-                          {activeQuickCalls.map((c) => {
-                            const matched = signals.find((s) => s.id === c.signalId);
-                            const isLikely = c.direction === "underestimated";
-                            return (
-                              <div
-                                key={`${c.signalId}-${c.ownerId || "account"}`}
-                                className="py-3.5 flex items-center justify-between gap-4"
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => navigateSignal(c.signalId)}
-                                  className="min-w-0 text-left group cursor-pointer"
-                                >
-                                  {matched && (
-                                    <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground mb-1">
-                                      <EntityBadge signal={matched} className="size-4 text-[9px]" />
-                                      <span className="font-medium text-foreground/80">
-                                        {matched.entityName || matched.observableTicker}
-                                      </span>
-                                      <span>· {evidencePercent(matched)}% evidence</span>
-                                      <span>· {hiveScoreValue(matched)}/100 Hive</span>
-                                    </span>
-                                  )}
-                                  <span className="block text-sm font-medium text-foreground group-hover:text-primary transition-colors">
-                                    {matched?.title || c.title}
-                                  </span>
-                                </button>
-
-                                <div className="shrink-0 text-right">
-                                  <span
-                                    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
-                                      isLikely
-                                        ? "border-signal-positive/35 bg-signal-positive/10 text-signal-positive"
-                                        : "border-signal-attention/35 bg-signal-attention/10 text-signal-attention"
-                                    }`}
-                                  >
-                                    {callLabels[c.direction]}
-                                  </span>
-                                  <p className="text-[10.5px] text-muted-foreground mt-1">
-                                    {c.preview
-                                      ? "Browser practice"
-                                      : c.synced
-                                        ? c.status === "resolved"
-                                          ? "Resolved · synced"
-                                          : "Saved to profile"
-                                        : "Saved in browser"}
-                                  </p>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <div className="rounded-lg border border-dashed border-border/80 bg-background/40 p-6 text-center">
-                          <span className="inline-grid place-items-center size-9 rounded-lg bg-primary/15 text-primary mb-3">
-                            <Target className="size-4" />
-                          </span>
-                          <h3 className="font-display text-base font-semibold">No calls yet</h3>
-                          <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-                            Open any question on the radar, review its evidence and Hive curve, and
-                            record whether it looks likely or unlikely.
-                          </p>
-                          <Button
-                            size="sm"
-                            className="mt-4 h-8 text-xs"
-                            onClick={() => changeView("discover")}
-                          >
-                            Browse open questions
-                            <ArrowRight className="size-3.5" />
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Scored Forecasts Panel */}
-                    <div className="rounded-[10px] border border-border/80 bg-card/45 p-5">
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <h2 className="font-display text-lg font-semibold">
-                          Scored Brier forecasts
-                        </h2>
-                        {user && (
-                          <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
-                            {pluralize(scoredSignals.length, "forecast")}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-foreground mb-4">
-                        Formal directional stances graded against official primary resolution
-                        records.
-                      </p>
-
-                      {user ? (
-                        scoredSignals.length > 0 ? (
-                          <div className="divide-y divide-border/60 border-t border-border/60">
-                            {scoredSignals.map((s) => (
-                              <button
-                                key={s.id}
-                                type="button"
-                                onClick={() => navigateSignal(s.id)}
-                                className="w-full py-3.5 flex items-center justify-between gap-4 text-left group cursor-pointer"
-                              >
-                                <span className="flex items-center gap-2.5 min-w-0">
-                                  <EntityBadge signal={s} className="size-5 text-[9px] shrink-0" />
-                                  <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors truncate">
-                                    {s.title}
-                                  </span>
-                                </span>
-                                <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-foreground shrink-0" />
-                              </button>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-xs text-muted-foreground py-2">
-                            No formal scored forecasts recorded on your profile yet.
-                          </p>
-                        )
-                      ) : (
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-background/40 px-4 py-3.5">
-                          <p className="text-xs text-muted-foreground">
-                            Sign in to lock timestamped Brier forecasts to your permanent profile.
-                          </p>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-8 text-xs"
-                            onClick={() => onOpenAuth?.("login")}
-                          >
-                            Sign in
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Leaderboard Column */}
-                  <aside className="rounded-[10px] border border-border/80 bg-card/45 p-5">
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <h2 className="font-display text-lg font-semibold flex gap-2 items-center">
-                        <Trophy className="size-4 text-signal-attention" />
-                        Forecaster leaderboard
-                      </h2>
-                      <span className="text-[10.5px] font-mono text-muted-foreground">Brier</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground mb-4">
-                      Ranked by calibration accuracy across resolved questions. Lower Brier scores
-                      rank higher.
-                    </p>
-
-                    {leaderboard.length > 0 ? (
-                      <div className="divide-y divide-border/60 border-t border-border/60">
-                        {leaderboard.map((person, i) => (
-                          <div
-                            key={person.userId}
-                            className="flex items-center justify-between gap-3 py-3 text-xs tabular-nums"
-                          >
-                            <span className="font-mono text-muted-foreground w-5 shrink-0">
-                              #{i + 1}
-                            </span>
-                            <span className="flex-1 font-medium text-foreground truncate">
-                              {person.displayName}
-                            </span>
-                            <span className="font-mono font-semibold text-primary">
-                              {person.brierScore.toFixed(3)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="rounded-lg border border-border/70 bg-background/40 p-4 text-xs text-muted-foreground leading-relaxed">
-                        Leaderboard rankings populate automatically once active predictions pass
-                        their official resolution dates and Brier scores settle.
-                      </div>
-                    )}
-                  </aside>
-                </div>
-              </>
-            );
-          })()}
-        </section>
       ) : (
         <SignalExplore
-          signals={signals}
+          signals={publicSignals}
           filtered={filtered}
           watchlist={watchlist}
           query={query}
@@ -832,12 +569,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
           view={view}
           onChoose={(s) => navigateSignal(s.id)}
           onSave={toggleSave}
-          user={user}
-          onOpenAuth={onOpenAuth}
           onView={changeView}
-          preview={preview}
-          quick={quick}
-          liveFeed={liveFeed}
         />
       )}
       <ProposeTopicModal
@@ -861,11 +593,13 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
             signal={selected}
             user={user}
           />
-          <ResolutionCriteriaModal
-            isOpen={modal === "rules"}
-            onClose={() => setModal(null)}
-            signal={selected}
-          />
+          {FEATURE_FORECASTING && (
+            <ResolutionCriteriaModal
+              isOpen={modal === "rules"}
+              onClose={() => setModal(null)}
+              signal={selected}
+            />
+          )}
         </>
       )}
       <ScoringMethodologyModal

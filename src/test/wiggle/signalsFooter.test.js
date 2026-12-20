@@ -6,7 +6,7 @@ import SignalsFooter from "../../wiggle/components/SignalsFooter";
 // Disclosures the legal modal can actually open; a footer link outside this set
 // would open nothing.
 const LEGAL_TABS = ["ai", "signals", "fairuse", "privacy", "terms", "accessibility"];
-const SIGNALS_VIEWS = ["discover", "watchlist", "record"];
+const SIGNALS_VIEWS = ["attention", "watchlist"];
 
 afterEach(cleanup);
 
@@ -30,9 +30,8 @@ describe("Signals footer", () => {
     const view = renderFooter();
 
     for (const [label, viewId] of [
-      ["Discover", "discover"],
+      ["Mindshare", "attention"],
       ["Watchlist", "watchlist"],
-      ["Track record", "record"],
     ]) {
       clickLink(view, label);
       expect(view.actions.at(-1)).toEqual({ type: "view", view: viewId });
@@ -47,7 +46,7 @@ describe("Signals footer", () => {
     clickLink(view, "Scoring methodology");
     expect(view.actions.at(-1)).toEqual({ type: "methodology" });
 
-    clickLink(view, "Propose a signal");
+    clickLink(view, "Propose a topic");
     expect(view.actions.at(-1)).toEqual({ type: "propose" });
     expect(scrollTo).not.toHaveBeenCalled();
     scrollTo.mockRestore();
@@ -63,7 +62,7 @@ describe("Signals footer", () => {
     const view = renderFooter();
 
     for (const label of [
-      "Forecasting & telemetry",
+      "Attention telemetry",
       "AI disclaimer",
       "Fair use",
       "Privacy policy",
@@ -95,7 +94,7 @@ describe("Signals footer", () => {
   it("states the standing disclaimer and current year", () => {
     const view = renderFooter();
 
-    expect(view.getByText(/probabilistic forecasts about public events/)).toBeInTheDocument();
+    expect(view.getByText(/internet attention and mindshare trends/)).toBeInTheDocument();
     expect(view.getByText(/investment, legal, or medical advice/)).toBeInTheDocument();
     expect(
       view.getByText(new RegExp(`© ${new Date().getFullYear()} Wiggle Room`)),

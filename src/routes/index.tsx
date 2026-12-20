@@ -5,8 +5,8 @@ const SignalsPage = lazy(() => import("../wiggle/pages/SignalsPage.jsx"));
 export const Route = createFileRoute("/")({
   head: () =>
     pageHead(
-      "Signals — Wiggle Room",
-      "Discover predictions, examine the evidence, and record your own call on technology, markets, and culture.",
+      "Wiggle Room — What the internet is paying attention to",
+      "Track real-time internet mindshare, 7-day attention momentum, and coverage drivers across Tech & AI, Politics, Economics, Culture, and Crypto.",
     ),
   component: () => (
     <Suspense fallback={null}>

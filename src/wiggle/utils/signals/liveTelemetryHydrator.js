@@ -4,121 +4,27 @@ const HIVE_CACHE_KEY = "wr_live_hive_index_v6";
 const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 const QUOTES_TTL_MS = 5 * 60 * 1000; // 5 minutes
 /**
- * Maps any signal to a canonical English Wikipedia article for real-time open attention telemetry.
+ * Resolves the Wikipedia article slug directly from the entity record.
  */
-export function resolveCanonicalWikiArticle(signal) {
-  const id = signal.id.toLowerCase();
-  const title = signal.title.toLowerCase();
-  const entity = (signal.entityName || "").toLowerCase();
-  const ticker = (signal.observableTicker || "").toLowerCase();
+export function resolveEntityWikiArticle(entity) {
+  if (!entity) return "";
+  if (entity.wikipediaArticle) return entity.wikipediaArticle;
+  if (entity.wikipedia_article) return entity.wikipedia_article;
   if (
-    signal.observableSource === "wikipedia_pageviews" ||
-    signal.observableSource === "wikimedia"
+    (entity.observableSource === "wikipedia_pageviews" ||
+      entity.observableSource === "wikimedia") &&
+    entity.observableTicker
   ) {
-    return signal.observableTicker.replace(/\s+/g, "_");
+    return entity.observableTicker.replace(/\s+/g, "_");
   }
-  if (
-    id.includes("nvda") ||
-    title.includes("nvidia") ||
-    entity.includes("nvidia") ||
-    entity.includes("jensen")
-  ) {
-    return "Nvidia";
-  }
-  if (
-    id.includes("openai") ||
-    title.includes("openai") ||
-    title.includes("gpt") ||
-    entity.includes("altman")
-  ) {
-    return "OpenAI";
-  }
-  if (id.includes("us-funding-cr") || id.includes("120th-congress")) {
-    return "United_States_Congress";
-  }
-  if (id.includes("ukraine")) {
-    return "Ukraine";
-  }
-  if (id.includes("pqc") || title.includes("post-quantum")) {
-    return "Post-quantum_cryptography";
-  }
-  if (id.includes("gemini") || title.includes("gemini")) {
-    return "Gemini_(language_model)";
-  }
-  if (id.includes("amazon") || title.includes("amazon")) {
-    return "Amazon_Web_Services";
-  }
-  if (id.includes("sec-custody") || title.includes("sec finalize")) {
-    return "U.S._Securities_and_Exchange_Commission";
-  }
-  if (id.includes("tiger-woods") || title.includes("tiger woods")) {
-    return "Tiger_Woods";
-  }
-  if (id.includes("nba") || title.includes("nba")) {
-    return "National_Basketball_Association";
-  }
-  if (id.includes("heated-rivalry") || title.includes("sports-romance")) {
-    return "Romance_novel";
-  }
-  if (id.includes("gta6") || title.includes("gta vi")) {
-    return "Grand_Theft_Auto_VI";
-  }
-  if (id.includes("gold") || title.includes("gold")) {
-    return "Gold";
-  }
-  if (id.includes("oil") || title.includes("crude oil")) {
-    return "Petroleum";
-  }
-  if (
-    id.includes("tsla") ||
-    title.includes("tesla") ||
-    entity.includes("musk") ||
-    title.includes("fsd")
-  ) {
-    return "Tesla,_Inc.";
-  }
-  if (id.includes("btc") || ticker.includes("bitcoin") || title.includes("bitcoin")) {
-    return "Bitcoin";
-  }
-  if (id.includes("eth") || ticker.includes("ethereum") || title.includes("ethereum")) {
-    return "Ethereum";
-  }
-  if (id.includes("sol") || ticker.includes("solana") || title.includes("solana")) {
-    return "Solana_(blockchain_platform)";
-  }
-  if (id.includes("fed") || title.includes("federal reserve") || title.includes("powell")) {
-    return "Federal_Reserve";
-  }
-  if (
-    id.includes("boe") ||
-    id.includes("uk") ||
-    title.includes("bank of england") ||
-    title.includes("gbp")
-  ) {
-    return "Bank_of_England";
-  }
-  if (id.includes("spx") || title.includes("s&p 500")) {
-    return "S%26P_500";
-  }
-  if (title.includes("anthropic") || title.includes("claude")) {
-    return "Anthropic";
-  }
-  if (title.includes("druski")) {
-    return "Druski";
-  }
-  if (title.includes("taylor swift")) {
-    return "Taylor_Swift";
-  }
-  if (signal.entityName) {
-    return signal.entityName.trim().replace(/\s+/g, "_");
-  }
-  return "Artificial_intelligence";
+  return "";
 }
 function formatWikiDate(d) {
   return d.toISOString().slice(0, 10).replace(/-/g, "") + "00";
 }
 async function fetchSignalWikiTelemetry(signal) {
-  const article = resolveCanonicalWikiArticle(signal);
+  const article = resolveEntityWikiArticle(signal);
+  if (!article) return null;
   const now = new Date();
   const end = new Date(now.getTime() - 24 * 3600 * 1000); // Yesterday UTC (latest complete day)
   const start = new Date(now.getTime() - 31 * 24 * 3600 * 1000);
@@ -486,7 +392,13 @@ export function resolveHiveTopic(signal) {
   if (id.includes("openai")) return "OpenAI";
   if (id.includes("nvda")) return "NVIDIA";
   if (id.includes("tsla")) return "Tesla robotaxi";
-  return (signal.entityName || signal.observableTicker || signal.title || "AI").slice(0, 60);
+  return (
+    signal.name ||
+    signal.entityName ||
+    signal.observableTicker ||
+    signal.title ||
+    "AI"
+  ).slice(0, 60);
 }
 
 /**
@@ -503,13 +415,14 @@ export async function hydrateSignalsWithHive(signals) {
       }
     }
   } catch {}
-  const targetSignals = signals.slice(0, 24);
+  const targetSignals = signals;
   if (targetSignals.length === 0) return {};
   try {
     const topics = targetSignals.map((s) => ({
       id: s.id,
       topic: resolveHiveTopic(s),
-      wiki: resolveCanonicalWikiArticle(s),
+      wiki: resolveEntityWikiArticle(s),
+      ...(s.arena ? { arena: s.arena } : {}),
     }));
     const res = await fetch("/api/public/hive-index", {
       method: "POST",
@@ -580,6 +493,15 @@ export function mergeLiveSignalData(signals, { quotes, telemetry, marketOdds, hi
     }
     const hiveItem = hive?.[s.id];
     if (hiveItem && typeof hiveItem.hive === "number") {
+      const nowMs = Date.now();
+      const sevenDaysMs = 7 * 24 * 3600 * 1000;
+      const freshDrivers = Array.isArray(hiveItem.drivers)
+        ? hiveItem.drivers.filter((driver) => {
+            if (!driver?.title || !driver?.url || !driver?.publishedAt) return false;
+            const ts = Date.parse(driver.publishedAt);
+            return !Number.isNaN(ts) && nowMs - ts <= sevenDaysMs && ts <= nowMs + 3600 * 1000;
+          })
+        : [];
       next = {
         ...next,
         rawCrowdProbability: hiveItem.hive,
@@ -587,7 +509,16 @@ export function mergeLiveSignalData(signals, { quotes, telemetry, marketOdds, hi
         hiveTier: hiveItem.tier,
         hiveDelta7d: typeof hiveItem.delta7d === "number" ? hiveItem.delta7d : null,
         hiveSharePct: typeof hiveItem.sharePct === "number" ? hiveItem.sharePct : null,
+        hiveArenaSharePct:
+          typeof hiveItem.shareArenaPct === "number" ? hiveItem.shareArenaPct : null,
         hiveRank: typeof hiveItem.rank === "number" ? hiveItem.rank : null,
+        hiveArenaRank: typeof hiveItem.rankArena === "number" ? hiveItem.rankArena : null,
+        hiveArenaCount: typeof hiveItem.arenaCount === "number" ? hiveItem.arenaCount : null,
+        hiveTotalCount: typeof hiveItem.totalCount === "number" ? hiveItem.totalCount : null,
+        hiveHistorySource: hiveItem.historySource || "modelled",
+        hiveSnapshotAt: hiveItem.snapshotAt || null,
+        hivePillars: hiveItem.pillars || null,
+        hiveDrivers: freshDrivers,
         hiveData: hiveItem,
       };
     }

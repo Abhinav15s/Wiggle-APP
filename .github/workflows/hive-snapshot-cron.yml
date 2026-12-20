@@ -1,0 +1,23 @@
+name: Scheduled Hive Snapshots
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger scheduled Hive snapshot endpoint
+        env:
+          SNAPSHOT_CRON_URL: ${{ secrets.HIVE_SNAPSHOT_CRON_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$SNAPSHOT_CRON_URL" ]; then
+            echo "HIVE_SNAPSHOT_CRON_URL secret is not set; skipping remote trigger."
+            exit 0
+          fi
+          curl -fsS -X POST "$SNAPSHOT_CRON_URL" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json"

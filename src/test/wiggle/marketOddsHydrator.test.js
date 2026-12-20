@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   resolveMarketQuery,
   hydrateSignalsWithMarketOdds,
-  resolveCanonicalWikiArticle,
+  resolveEntityWikiArticle,
   classifyMarketMatch,
   mergeLiveSignalData,
   resolveHiveTopic,
@@ -45,6 +45,7 @@ describe("Wedge 1 Live Market Odds & Attention Hydrator", () => {
       id: "sig-nvda-14d",
       title: "NVIDIA Data Center Shipments",
       entityName: "NVIDIA",
+      wikipediaArticle: "Nvidia",
     });
     const btc = makeSignal({
       id: "sig-btc-7d",
@@ -57,7 +58,7 @@ describe("Wedge 1 Live Market Odds & Attention Hydrator", () => {
       entityName: "Bank of England",
     });
     expect(resolveMarketQuery(nvda)).toBe("nvidia");
-    expect(resolveCanonicalWikiArticle(nvda)).toBe("Nvidia");
+    expect(resolveEntityWikiArticle(nvda)).toBe("Nvidia");
     expect(resolveMarketQuery(btc)).toBe("bitcoin");
     expect(resolveMarketQuery(boe)).toBe("bank of england");
     // Direct vs Related market classification prevents misleading apples-to-oranges gaps
