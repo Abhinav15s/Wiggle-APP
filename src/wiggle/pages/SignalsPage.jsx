@@ -15,14 +15,21 @@ function readInitialSignalFromLocation() {
   return new URLSearchParams(window.location.search).get("signal") || undefined;
 }
 
-export default function SignalsPage({ initialSignalId }) {
+function readInitialArenaFromLocation() {
+  if (typeof window === "undefined") return undefined;
+  return new URLSearchParams(window.location.search).get("arena") || undefined;
+}
+
+export default function SignalsPage({ initialSignalId, initialArena }) {
   const { user, handleOpenAuth } = useWorkspace() ?? {};
   const resolvedInitialId = initialSignalId || readInitialSignalFromLocation();
+  const resolvedInitialArena = initialArena || readInitialArenaFromLocation();
   return (
     <SignalsView
       user={user}
       onOpenAuth={handleOpenAuth}
       initialSignalId={resolvedInitialId}
+      initialArena={resolvedInitialArena}
     />
   );
 }

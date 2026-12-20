@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Star } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Minus, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getSignalImageUrl, getSignalFallbackImage } from "../../utils/signals/signalFormatters";
 
@@ -301,8 +301,10 @@ export function EntityBadge({ signal, variant = "chip", className = "" }) {
   return (
     <span
       aria-hidden="true"
-      style={{ borderColor: `color-mix(in oklab, ${arenaColor} 45%, var(--border))` }}
-      className={`inline-grid place-items-center bg-muted text-foreground font-mono font-semibold border ${monoSize} ${box} ${className}`}
+      style={{ backgroundColor: arenaColor }}
+      className={`inline-flex items-center justify-center font-display text-signal-foreground font-normal ${
+        signal?.type === "person" ? "rounded-full" : "rounded-md"
+      } ${monoSize} ${box} ${className}`}
     >
       {monogram}
     </span>
@@ -312,19 +314,19 @@ export function EntityBadge({ signal, variant = "chip", className = "" }) {
 export const ARENA_ORDER = ["tech", "politics", "culture", "macro", "crypto"];
 
 export const ARENA_COLORS = {
-  tech: "var(--arena-tech, #38bdf8)",
-  politics: "var(--arena-politics, #7c8cff)",
-  culture: "var(--arena-culture, #d47ef5)",
-  macro: "var(--arena-macro, #3ec4c9)",
-  crypto: "var(--arena-crypto, #eba05e)",
+  tech: "var(--arena-business, #2f8b80)",
+  politics: "var(--arena-politics, #4c5fd5)",
+  culture: "var(--arena-culture, #b4437e)",
+  macro: "var(--arena-macro, #2e7d91)",
+  crypto: "var(--arena-media, #c67d2d)",
 };
 
 export const ARENA_HEX_COLORS = {
-  tech: "#38bdf8",
-  politics: "#7c8cff",
-  culture: "#d47ef5",
-  macro: "#3ec4c9",
-  crypto: "#eba05e",
+  tech: "#2f8b80",
+  politics: "#4c5fd5",
+  culture: "#b4437e",
+  macro: "#2e7d91",
+  crypto: "#c67d2d",
 };
 
 export function getArenaColor(arena) {
@@ -340,7 +342,8 @@ export function ArenaTag({ arena, className = "" }) {
   const color = getArenaColor(arena);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground whitespace-nowrap ${className}`}
+      style={{ color }}
+      className={`eyebrow inline-flex items-center gap-1.5 whitespace-nowrap ${className}`}
     >
       <span
         aria-hidden="true"
@@ -374,29 +377,31 @@ export function HiveDeltaBadge({
 }) {
   if (typeof delta !== "number" || !Number.isFinite(delta)) {
     return (
-      <span className={`font-mono text-[11px] tabular-nums text-muted-foreground shrink-0 ${className}`}>
+      <span className={`num inline-flex items-center gap-0.5 text-xs text-muted-foreground shrink-0 ${className}`}>
         —{suffix}
       </span>
     );
   }
   if (delta === 0 && !showZero) return null;
   const rounded = Math.round(delta);
+  const Icon = rounded > 0 ? ArrowUpRight : rounded < 0 ? ArrowDownRight : Minus;
   const tone =
     rounded > 0
-      ? "text-signal-positive"
+      ? "text-up"
       : rounded < 0
-        ? "text-signal-negative"
+        ? "text-down"
         : "text-muted-foreground";
-  const arrow = rounded > 0 ? "▲ " : rounded < 0 ? "▼ " : "— ";
   const signed = rounded > 0 ? `+${rounded}` : rounded < 0 ? `${rounded}` : "0";
   return (
     <span
-      className={`font-mono text-[11px] tabular-nums shrink-0 whitespace-nowrap ${tone} ${className}`}
+      className={`num inline-flex items-center gap-0.5 text-xs font-medium shrink-0 whitespace-nowrap ${tone} ${className}`}
       title="7-day Hive point change"
     >
-      <span aria-hidden="true">{arrow}</span>
-      {signed}
-      {suffix}
+      <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+      <span>
+        {signed}
+        {suffix}
+      </span>
     </span>
   );
 }
@@ -599,25 +604,27 @@ export function SaveSignal({ signal, saved, onSave, showLabel = false, className
           e.stopPropagation();
           onSave(signal.id);
         }}
-        className={`min-h-11 sm:min-h-9 px-3 gap-1.5 text-xs font-medium ${
+        className={`min-h-10 sm:min-h-9 px-3 gap-2 text-sm font-medium ${
           saved
-            ? "border-primary/60 bg-primary/10 text-primary hover:bg-primary/15"
-            : "text-foreground hover:border-foreground/40"
+            ? "border-signal bg-signal text-signal-foreground hover:opacity-90 hover:bg-signal hover:text-signal-foreground"
+            : "bg-card hover:bg-accent"
         } ${className}`}
       >
-        <Star aria-hidden="true" className={`size-3.5 shrink-0 ${saved ? "fill-current text-primary" : ""}`} />
-        <span>{saved ? "Watching" : "Watchlist"}</span>
+        <Star aria-hidden="true" className={`size-4 shrink-0 ${saved ? "fill-current" : ""}`} />
+        <span>{saved ? "Following" : "Follow"}</span>
       </Button>
     );
   }
   return (
     <Button
       type="button"
-      variant="ghost"
+      variant="outline"
       size="icon"
       aria-pressed={saved}
-      className={`save-signal-button size-11 sm:size-9 shrink-0 ${
-        saved ? "text-primary hover:text-primary" : "text-muted-foreground hover:text-foreground"
+      className={`save-signal-button size-9 shrink-0 ${
+        saved
+          ? "border-signal bg-signal text-signal-foreground hover:bg-signal hover:text-signal-foreground"
+          : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"
       } ${className}`}
       aria-label={`${actionLabel}: ${name}`}
       title={actionLabel}

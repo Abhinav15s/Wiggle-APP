@@ -21,6 +21,7 @@ export default defineConfig(({ command }) => ({
   },
   server: {
     port: 8080,
+    allowedHosts: true,
   },
   plugins: [
     tailwindcss(),

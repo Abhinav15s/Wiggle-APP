@@ -6,13 +6,15 @@ import {
   useRouter,
   HeadContent,
   Scripts,
-  ClientOnly,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, lazy, Suspense, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-const WorkspaceLayout = lazy(() => import("../wiggle/WorkspaceLayout.jsx"));
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
+import { WatchlistProvider } from "@/lib/watchlist";
+import { WiggleDataProvider } from "@/lib/wiggle-data";
 
 function NotFoundComponent() {
   return (
@@ -73,39 +75,33 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Wiggle Room — Mindshare & Attention Index" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { title: "Wiggle Room — who is shaping the world" },
       {
         name: "description",
-        content: "Live internet mindshare, category share, and 7D attention momentum across tech, culture, politics, economics, and crypto.",
+        content:
+          "Profiles, connections and attention trends for the people and organisations shaping public life.",
       },
       { name: "author", content: "Wiggle Room" },
-      { property: "og:title", content: "Wiggle Room — Mindshare & Attention Index" },
+      { property: "og:title", content: "Wiggle Room — who is shaping the world" },
       {
         property: "og:description",
-        content: "Live internet mindshare, category share, and 7D attention momentum.",
+        content:
+          "Profiles, connections and attention trends for the people and organisations shaping public life.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
+      { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "manifest", href: "/manifest.json" },
-      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap",
       },
     ],
   }),
@@ -117,10 +113,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <head>
         <HeadContent />
-        <script src="https://mcp.figma.com/mcp/html-to-design/capture.js" async />
       </head>
       <body>
         {children}
@@ -135,11 +130,17 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ClientOnly fallback={<div className="min-h-screen bg-background" />}>
-        <Suspense fallback={<div className="min-h-screen bg-background" />}>
-          <WorkspaceLayout />
-        </Suspense>
-      </ClientOnly>
+      <WiggleDataProvider>
+        <WatchlistProvider>
+          <div className="flex min-h-screen flex-col">
+            <SiteHeader />
+            <main className="flex-1">
+              <Outlet />
+            </main>
+            <SiteFooter />
+          </div>
+        </WatchlistProvider>
+      </WiggleDataProvider>
     </QueryClientProvider>
   );
 }

@@ -54,7 +54,29 @@ const INITIAL_ENTITIES = CURATED_ENTITIES.map((e) => ({
   topForecasters: [],
 }));
 
-export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
+const ARENA_PARAM_BY_ID = {
+  tech: "Tech & AI",
+  politics: "Politics",
+  culture: "Culture",
+  macro: "Economics",
+  crypto: "Crypto",
+};
+
+function normalizeArenaParam(raw) {
+  if (!raw) return "all";
+  const needle = String(raw).trim().toLowerCase();
+  if (!needle || needle === "all") return "all";
+  if (needle === "tech" || needle === "tech & ai" || needle === "ai_tech") return "tech";
+  if (needle === "politics") return "politics";
+  if (needle === "culture" || needle === "attention") return "culture";
+  if (needle === "macro" || needle === "economics" || needle === "business" || needle === "business_macro") {
+    return "macro";
+  }
+  if (needle === "crypto") return "crypto";
+  return "all";
+}
+
+export default function SignalsView({ user, onOpenAuth, initialSignalId, initialArena }) {
   const [signals, setSignals] = useState(INITIAL_ENTITIES);
   const [preview, setPreview] = useState(true);
   const [selectedId, setSelectedId] = useState(initialSignalId || null);
@@ -71,7 +93,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
   const [localQuery, setLocalQuery] = useState("");
   const query = workspace?.searchQuery ?? localQuery;
   const setQuery = workspace?.setSearchQuery ?? setLocalQuery;
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState(() => normalizeArenaParam(initialArena));
   const [sort, setSort] = useState("share");
   const [watchlist, setWatchlist] = useState([]);
   const [direction, setDirection] = useState("YES");
@@ -249,6 +271,29 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
   }, [initialSignalId]);
 
   useEffect(() => {
+    if (initialArena !== undefined) {
+      setCategory(normalizeArenaParam(initialArena));
+    }
+  }, [initialArena]);
+
+  const updateCategory = useCallback((nextCat) => {
+    setCategory((prev) => {
+      const resolved = typeof nextCat === "function" ? nextCat(prev) : nextCat;
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        const arenaLabel = ARENA_PARAM_BY_ID[resolved];
+        if (arenaLabel) {
+          url.searchParams.set("arena", arenaLabel);
+        } else {
+          url.searchParams.delete("arena");
+        }
+        window.history.replaceState(window.history.state, "", url);
+      }
+      return resolved;
+    });
+  }, []);
+
+  useEffect(() => {
     const frame = requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
     return () => cancelAnimationFrame(frame);
   }, [selectedId]);
@@ -287,6 +332,12 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
 
   useEffect(() => {
     const sync = () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("arena")) {
+        setCategory(normalizeArenaParam(params.get("arena")));
+      } else {
+        setCategory("all");
+      }
       const entityMatch = window.location.pathname.match(/^\/entity\/([^/?#]+)/);
       if (entityMatch?.[1]) {
         try {
@@ -296,7 +347,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
         }
         return;
       }
-      setSelectedId(new URLSearchParams(window.location.search).get("signal"));
+      setSelectedId(params.get("signal"));
     };
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
@@ -367,7 +418,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
     navigateSignal(null);
     setView(next);
     setQuery("");
-    setCategory("all");
+    updateCategory("all");
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       if (next === "watchlist") {
@@ -474,10 +525,11 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
   return (
     <div className="forecast-app">
       {selected && (
-        <nav
-          aria-label="Breadcrumb"
-          className="flex items-center gap-1.5 border-b border-border py-2 text-xs text-muted-foreground min-w-0"
-        >
+        <div className="border-b bg-card/60">
+          <nav
+            aria-label="Breadcrumb"
+            className="mx-auto max-w-7xl px-4 sm:px-6 flex items-center gap-1.5 py-2 text-xs text-muted-foreground min-w-0"
+          >
           <button
             type="button"
             onClick={() => navigateSignal(null)}
@@ -495,7 +547,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
               const cat = signalCategory(selected);
               navigateSignal(null);
               setView("attention");
-              setCategory(cat);
+              updateCategory(cat);
             }}
             className="inline-flex items-center min-h-11 sm:min-h-8 rounded-[4px] px-2 hover:bg-card transition-colors cursor-pointer"
           >
@@ -507,11 +559,13 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
           <span className="hidden sm:inline text-xs font-medium text-foreground truncate max-w-[240px]">
             {selected.entityName || selected.observableTicker}
           </span>
-        </nav>
+          </nav>
+        </div>
       )}
 
       {!selected && view === "watchlist" && (
-        <div className="flex items-center justify-between gap-3 border-b border-border py-2.5">
+        <div className="border-b bg-card/60">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 flex items-center justify-between gap-3 py-2.5">
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
             {["all", "tech", "politics", "culture", "macro", "crypto"]
               .filter((id) => id === "all" || publicArenas.size === 0 || publicArenas.has(id))
@@ -553,6 +607,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
               </option>
             </select>
           </label>
+          </div>
         </div>
       )}
 
@@ -587,7 +642,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
           signals={signals}
           publicArenas={publicArenas}
           category={category}
-          onSelectCategory={(cat) => setCategory(cat)}
+          onSelectCategory={updateCategory}
           query={query}
           onClearQuery={() => setQuery("")}
           watchlist={watchlist}
@@ -606,7 +661,7 @@ export default function SignalsView({ user, onOpenAuth, initialSignalId }) {
           query={query}
           setQuery={setQuery}
           category={category}
-          setCategory={setCategory}
+          setCategory={updateCategory}
           sort={sort}
           setSort={setSort}
           view={view}

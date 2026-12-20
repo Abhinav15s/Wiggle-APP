@@ -41,14 +41,14 @@ function HeaderSearchInput({
             onActivateSearch?.();
           }
         }}
-        className="h-11 lg:h-9 w-full bg-card border border-border rounded-[4px] pl-9 pr-10 text-base lg:text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors [&::-webkit-search-cancel-button]:hidden"
+        className="h-10 lg:h-9 w-full bg-card border border-border rounded-md pl-9 pr-9 text-sm lg:text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground transition-colors [&::-webkit-search-cancel-button]:hidden"
       />
       {value ? (
         <button
           type="button"
           aria-label="Clear search"
           onClick={() => onChange?.("")}
-          className="absolute right-0.5 top-1/2 -translate-y-1/2 size-11 lg:size-8 grid place-items-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
+          className="absolute right-0.5 top-1/2 -translate-y-1/2 size-10 lg:size-8 grid place-items-center rounded text-muted-foreground hover:text-foreground cursor-pointer"
         >
           <X aria-hidden="true" className="size-3.5" />
         </button>
@@ -56,7 +56,7 @@ function HeaderSearchInput({
         showShortcut && (
           <kbd
             aria-hidden="true"
-            className="hidden lg:inline-flex items-center justify-center absolute right-2.5 top-1/2 -translate-y-1/2 h-5 min-w-5 px-1.5 rounded-[3px] border border-border bg-background font-mono text-[10px] text-muted-foreground pointer-events-none select-none"
+            className="hidden lg:inline-flex items-center justify-center absolute right-2.5 top-1/2 -translate-y-1/2 h-5 min-w-5 px-1.5 rounded-sm border border-border bg-muted font-mono text-[10px] text-muted-foreground pointer-events-none select-none"
           >
             /
           </kbd>
@@ -150,10 +150,10 @@ export default function Header({
         : null;
 
   const navLinkClass = (isActive) =>
-    `relative inline-flex items-center gap-1.5 min-h-11 lg:min-h-[52px] px-2.5 lg:px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer border-b-2 ${
+    `inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors cursor-pointer min-h-9 ${
       isActive
-        ? "border-primary text-foreground font-semibold"
-        : "border-transparent text-muted-foreground hover:text-foreground"
+        ? "bg-accent text-foreground font-medium"
+        : "text-muted-foreground hover:bg-accent hover:text-foreground"
     }`;
 
   const renderPrimaryNav = () => (
@@ -182,7 +182,7 @@ export default function Header({
       >
         <span>Watchlist</span>
         {watchlistCount > 0 && (
-          <span className="rounded-[3px] bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-foreground leading-none tabular-nums">
+          <span className="num rounded-sm bg-primary px-1.5 py-0.5 text-xs text-primary-foreground leading-none">
             {watchlistCount}
           </span>
         )}
@@ -198,9 +198,9 @@ export default function Header({
   );
 
   return (
-    <header className="signals-experience site-header border-b border-border bg-background sticky top-0 z-40">
-      <div className="site-header-inner max-w-[1500px] mx-auto flex items-center justify-between gap-2 lg:gap-5 px-3 sm:px-7 lg:px-12 min-h-[52px]">
-        <div className="flex items-center gap-3 lg:gap-6 min-w-0">
+    <header className="signals-experience site-header sticky top-0 z-40 border-b bg-background/90 backdrop-blur-md">
+      <div className="site-header-inner mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        <div className="flex items-center gap-5 min-w-0">
           <Link
             to="/"
             aria-label="Wiggle Room home"
@@ -208,15 +208,15 @@ export default function Header({
               onSearchChange?.("");
               dispatchOrNavigate({ type: "view", view: "attention" });
             }}
-            className="site-header-brand flex items-center gap-2 min-w-0 min-h-11 shrink-0"
+            className="site-header-brand flex items-center gap-2 min-w-0 min-h-9 shrink-0"
           >
-            <WREmblem className="size-6 sm:size-7 shrink-0" />
-            <span className="font-display text-sm sm:text-lg font-semibold tracking-tight text-foreground truncate">
+            <WREmblem className="size-6 shrink-0" />
+            <span className="font-display text-2xl leading-none text-foreground truncate">
               Wiggle Room
             </span>
           </Link>
 
-          <nav aria-label="Primary" className="hidden lg:flex items-center gap-0.5">
+          <nav aria-label="Primary" className="hidden lg:flex items-center gap-1">
             {renderPrimaryNav()}
           </nav>
         </div>
@@ -227,14 +227,14 @@ export default function Header({
           value={searchQuery}
           onChange={onSearchChange}
           onActivateSearch={handleActivateSearch}
-          className="hidden lg:block flex-1 max-w-md"
+          className="hidden lg:block flex-1 max-w-xs xl:max-w-sm"
         />
 
-        <div className="flex gap-1 sm:gap-2 items-center shrink-0">
+        <div className="flex gap-1.5 sm:gap-2 items-center shrink-0">
           <button
             type="button"
             onClick={() => dispatchOrNavigate({ type: "propose" })}
-            className="hidden lg:inline-flex items-center gap-1 min-h-9 px-2 text-xs text-muted-foreground hover:text-foreground whitespace-nowrap transition-colors cursor-pointer"
+            className="hidden lg:inline-flex items-center gap-1 rounded-md border bg-card px-2.5 py-1.5 min-h-9 text-xs text-muted-foreground hover:bg-accent hover:text-foreground whitespace-nowrap transition-colors cursor-pointer"
           >
             <Plus aria-hidden="true" className="size-3.5" />
             <span>Suggest an entity</span>
@@ -242,8 +242,8 @@ export default function Header({
 
           {user ? (
             <Button
-              variant="ghost"
-              className="site-header-profile min-h-11 lg:min-h-9 gap-2 px-2 min-w-11"
+              variant="outline"
+              className="site-header-profile min-h-9 gap-2 px-2.5"
               onClick={onProfileClick}
               aria-label="Open your profile"
             >
@@ -251,9 +251,9 @@ export default function Header({
                 {user.name}
               </span>
               {user.avatar ? (
-                <img src={user.avatar} alt="" className="size-7 rounded-[4px] object-cover" />
+                <img src={user.avatar} alt="" className="size-6 rounded-full object-cover" />
               ) : (
-                <span className="size-7 rounded-[4px] bg-primary text-primary-foreground text-[11px] font-semibold grid place-items-center">
+                <span className="size-6 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold grid place-items-center">
                   {initials(user.name)}
                 </span>
               )}
@@ -262,13 +262,13 @@ export default function Header({
             <>
               <Button
                 variant="ghost"
-                className="site-header-login min-h-11 lg:min-h-9 text-xs px-2 sm:px-3 text-muted-foreground hover:text-foreground"
+                className="site-header-login min-h-9 text-xs px-2.5 text-muted-foreground hover:text-foreground"
                 onClick={onAuthClick}
               >
                 Log in
               </Button>
               <Button
-                className="min-h-11 lg:min-h-9 text-xs px-2.5 sm:px-3.5 font-semibold"
+                className="min-h-9 text-xs px-3 bg-signal text-signal-foreground hover:opacity-90 font-medium"
                 onClick={onSignupClick}
               >
                 Create account
@@ -279,7 +279,7 @@ export default function Header({
       </div>
 
       {/* Mobile & tablet search + horizontal primary nav */}
-      <div className="lg:hidden px-3 sm:px-7 pb-2 pt-0.5">
+      <div className="lg:hidden px-4 pb-2 pt-0.5 sm:px-6">
         <HeaderSearchInput
           inputRef={mobileSearchRef}
           value={searchQuery}
@@ -289,15 +289,15 @@ export default function Header({
       </div>
       <nav
         aria-label="Primary mobile"
-        className="lg:hidden flex items-center justify-between border-t border-border/70 px-3 sm:px-7 overflow-x-auto no-scrollbar"
+        className="lg:hidden flex items-center justify-between border-t px-3 py-1.5 sm:px-6 overflow-x-auto no-scrollbar"
       >
-        <div className="flex items-center gap-0.5 shrink-0">{renderPrimaryNav()}</div>
+        <div className="flex items-center gap-1 shrink-0">{renderPrimaryNav()}</div>
         <button
           type="button"
           onClick={() => dispatchOrNavigate({ type: "propose" })}
-          className="inline-flex items-center gap-1 min-h-11 pl-3 text-[11px] text-muted-foreground hover:text-foreground whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1 min-h-9 pl-3 text-xs text-muted-foreground hover:text-foreground whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <Plus aria-hidden="true" className="size-3" />
+          <Plus aria-hidden="true" className="size-3.5" />
           <span>Suggest entity</span>
         </button>
       </nav>

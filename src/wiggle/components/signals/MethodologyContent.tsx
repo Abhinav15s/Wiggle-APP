@@ -1,177 +1,154 @@
 import React from "react";
-import { Activity, Clock, Database, Layers, PieChart, AlertTriangle } from "lucide-react";
+
+const METRICS = [
+  {
+    name: "Hive score",
+    what: "Weighted composite of public internet attention for one entity right now, from 0 to 100. 80+ is Surging, 60+ Hot, 40+ Active, below 40 Quiet.",
+    example: "Hive 85/100",
+  },
+  {
+    name: "Mindshare %",
+    what: "Fixed-universe share of tracked attention, both within an arena (e.g. Tech & AI) and across all tracked entities. Shares sum to 100%.",
+    example: "7.0% of Tech & AI",
+  },
+  {
+    name: "7-day change",
+    what: "How many Hive points an entity has gained or lost compared with 7 days ago.",
+    example: "+14 Hive pts · 7d",
+  },
+];
 
 const PILLARS = [
   {
     name: "News coverage",
-    weight: "34%",
+    weight: "30.4%",
     source: "Google News RSS",
     detail:
-      "Scores 24h and 7d article volume weighted by publisher authority, contextual relevance, headline deduplication, and spam filtering.",
+      "24h and 7d article volume weighted by publisher authority, relevance, and headline deduplication.",
   },
   {
     name: "YouTube",
-    weight: "28%",
+    weight: "25.0%",
     source: "YouTube Search (7d)",
     detail:
-      "Measures weekly video views, unique creators, verified channels, and long-form vs. short-form duration quality.",
+      "Weekly video views, unique creators, verified channels, and long-form vs. short-form duration.",
   },
   {
-    name: "Wikipedia readership",
-    weight: "24%",
+    name: "Wikipedia",
+    weight: "21.4%",
     source: "Wikimedia REST API",
     detail:
-      "Tracks daily human pageviews (all-access/user, bots excluded) and compares 3-day velocity against the 30-day baseline.",
+      "Daily human pageviews (bots excluded), comparing 3-day velocity against the 30-day baseline.",
   },
   {
     name: "Search interest",
-    weight: "14%",
+    weight: "12.5%",
     source: "Google Suggest & Trends",
-    detail:
-      "Measures query autocomplete breadth, live-intent modifiers, and matches against Google Daily Trends.",
+    detail: "Query autocomplete breadth, live-intent modifiers, and Google Daily Trends matches.",
   },
   {
     name: "Discussion",
-    weight: "12%",
+    weight: "10.7%",
     source: "Hacker News Algolia (7d)",
-    detail:
-      "Captures story volume, points, comment depth, and unique authors across 7-day developer and tech discussions.",
+    detail: "Story volume, points, comment depth, and unique authors across 7-day discussions.",
   },
 ];
 
 export default function MethodologyContent({ compact = false }: { compact?: boolean }) {
   return (
-    <div className={compact ? "space-y-6" : "space-y-8"}>
-      {/* 1. Hive Score & Share */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        <div className="rounded-lg border border-signal-attention/25 bg-card/60 p-4 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-signal-attention font-semibold text-xs">
-              <Activity className="size-4" />
-              <span>Hive Index</span>
-            </div>
-            <span className="font-mono text-xs font-semibold text-signal-attention">0 – 100</span>
-          </div>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            A weighted composite of live attention across five public channels. When a pillar is
-            unavailable for an entity, its weight is redistributed proportionally across active
-            pillars.
-          </p>
+    <div className={compact ? "space-y-6" : "space-y-12"}>
+      {/* 1. What the numbers mean */}
+      <section className="space-y-4">
+        <h2 className="font-display text-3xl text-foreground">What the numbers mean</h2>
+        <div className="overflow-x-auto rounded-md border bg-card">
+          <table className="w-full min-w-[520px] text-sm">
+            <thead>
+              <tr className="eyebrow border-b text-left text-muted-foreground">
+                <th className="px-4 py-3 font-normal">Metric</th>
+                <th className="px-4 py-3 font-normal">What it measures</th>
+                <th className="px-4 py-3 font-normal">Example</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {METRICS.map((m) => (
+                <tr key={m.name}>
+                  <td className="px-4 py-3 font-medium text-foreground">{m.name}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{m.what}</td>
+                  <td className="num px-4 py-3 text-foreground whitespace-nowrap">{m.example}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-
-        <div className="rounded-lg border border-primary/25 bg-card/60 p-4 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-primary font-semibold text-xs">
-              <PieChart className="size-4" />
-              <span>Mindshare Share (%)</span>
-            </div>
-            <span className="font-mono text-xs font-semibold text-primary">Sums to 100%</span>
-          </div>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            Computed server-side against the fixed active entity registry—both within an entity’s
-            arena (e.g. Tech &amp; AI) and across all tracked entities—so share % never shifts based
-            on client filters. Ties break deterministically by Hive score, then 7-day delta, then
-            alphabetically by entity name.
-          </p>
-        </div>
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          <strong className="text-foreground">What the denominator is:</strong> Mindshare % is
+          computed server-side against the fixed active entity registry—both across all tracked
+          entities and within each arena—so percentages never shift when you search or sort. Ties
+          break deterministically by Hive score, then 7-day change, then alphabetically by entity
+          name.
+        </p>
       </section>
 
-      {/* 2. Pillars & Weights */}
-      <section className="space-y-3">
-        <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-          <Layers className="size-4 text-signal-attention" />
-          <h3>Attention Pillars &amp; High-Level Weights</h3>
+      {/* 2. Sources & Pillars */}
+      <section id="sources" className="space-y-4 scroll-mt-24">
+        <div>
+          <h2 className="font-display text-3xl text-foreground">The five attention pillars</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Normalized weights sum to 100.0%. When a pillar is unavailable for an entity, its weight
+            is redistributed proportionally across active pillars.
+          </p>
         </div>
-        <div className="divide-y divide-border/60 rounded-lg border border-border/75 bg-card/45">
-          {PILLARS.map((pillar) => (
-            <div
-              key={pillar.name}
-              className="p-3.5 flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4"
-            >
-              <div className="sm:w-44 shrink-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-foreground">{pillar.name}</span>
-                  <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-foreground">
-                    {pillar.weight}
-                  </span>
-                </div>
-                <span className="text-[11px] font-mono text-muted-foreground">{pillar.source}</span>
+        <ul className="grid gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-2 lg:grid-cols-5">
+          {PILLARS.map((p) => (
+            <li key={p.name} className="bg-card p-4 space-y-1.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="font-medium text-foreground">{p.name}</p>
+                <span className="num text-xs font-medium text-signal">{p.weight}</span>
               </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">{pillar.detail}</p>
-            </div>
+              <p className="eyebrow text-muted-foreground">{p.source}</p>
+              <p className="text-xs text-muted-foreground leading-relaxed pt-1">{p.detail}</p>
+            </li>
           ))}
-        </div>
-      </section>
-
-      {/* 3. Inclusion Criteria */}
-      <section className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-          <Database className="size-4 text-primary" />
-          <h3>Tracked-Set Inclusion Criteria</h3>
-        </div>
-        <ul className="list-disc pl-5 space-y-1.5 text-xs text-muted-foreground leading-relaxed">
-          <li>
-            Each tracked subject is a canonical real-world entity (company, person, asset, topic,
-            or event) stored in our entity registry—duplicates are merged into aliases rather than
-            splitting mindshare.
-          </li>
-          <li>
-            Entities must have a disambiguated Wikipedia article and alias context so provider
-            queries stay on-topic.
-          </li>
-          <li>
-            Dedicated public arenas require at least <strong>8 active entities</strong> before
-            appearing as a standalone category leaderboard; smaller categories are grouped in the
-            overall index.
-          </li>
         </ul>
       </section>
 
-      {/* 4. Cadence & History Start Date */}
-      <section className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-          <Clock className="size-4 text-signal-positive" />
-          <h3>Update Cadence &amp; History Start Date</h3>
-        </div>
-        <div className="rounded-lg border border-border/75 bg-card/45 p-3.5 text-xs text-muted-foreground space-y-2 leading-relaxed">
+      {/* 3. Update cadence & history */}
+      <section className="space-y-3">
+        <h2 className="font-display text-3xl text-foreground">Update cadence &amp; history</h2>
+        <div className="rounded-md border bg-card p-5 text-sm text-muted-foreground space-y-2.5 leading-relaxed">
           <p>
-            <strong className="text-foreground">Snapshot cadence:</strong> Scheduled background
-            snapshots run every <strong>4 hours</strong> via{" "}
-            <code className="font-mono text-[11px]">/api/internal/hive-snapshot-cron</code> and
-            persist Hive scores, pillar scores, and fixed-universe shares to{" "}
-            <code className="font-mono text-[11px]">hive_snapshots</code>.
+            <strong className="text-foreground">Snapshot cadence:</strong> Automated background
+            snapshots run every <strong className="text-foreground">4 hours</strong> to record Hive
+            scores, pillar breakdowns, and fixed-universe mindshare shares.
           </p>
           <p>
-            <strong className="text-foreground">History start date:</strong> Scheduled snapshot
-            collection began in <strong>December 2026</strong>. Until an entity accumulates at
-            least 7 days of stored snapshots, its trendline is explicitly labelled{" "}
-            <strong className="text-foreground">Modelled history</strong> (back-filled from
-            30-day Wikipedia readership and recent news coverage).
+            <strong className="text-foreground">Measured vs. modelled history:</strong> Scheduled
+            snapshot collection began in December 2026. Until an entity accumulates at least 7 days
+            of stored snapshots, its trendline is visibly labelled{" "}
+            <strong className="text-foreground">Modelled history</strong> (back-filled from 30-day
+            Wikipedia readership and recent news coverage).
           </p>
         </div>
       </section>
 
-      {/* 5. Known Limitations */}
-      <section className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-          <AlertTriangle className="size-4 text-signal-attention" />
-          <h3>Limitations &amp; Source Coverage</h3>
-        </div>
-        <ul className="list-disc pl-5 space-y-1.5 text-xs text-muted-foreground leading-relaxed">
-          <li>
+      {/* 4. Limitations */}
+      <section className="space-y-3">
+        <h2 className="font-display text-3xl text-foreground">Known limitations</h2>
+        <ul className="divide-y rounded-md border bg-card text-sm text-muted-foreground">
+          <li className="p-4 leading-relaxed">
             <strong className="text-foreground">No X (Twitter), TikTok, or Instagram yet:</strong>{" "}
-            Short-form social and real-time X discourse are not yet indexed; mindshare currently
-            reflects open web news, YouTube, Wikipedia, Google search signals, and Hacker News.
+            Short-form social and real-time X posts are not yet indexed; mindshare reflects open web
+            news, YouTube, Wikipedia, Google search signals, and Hacker News.
           </li>
-          <li>
+          <li className="p-4 leading-relaxed">
             <strong className="text-foreground">Tech-skewed discussion signal:</strong> The
             discussion pillar reads Hacker News, which over-indexes technology and startup topics
             relative to mainstream entertainment or politics.
           </li>
-          <li>
-            <strong className="text-foreground">Automated filtering:</strong> Relevance and
-            spam-suppression heuristics run deterministically on headlines and titles, which can
-            occasionally filter ambiguous phrasing.
+          <li className="p-4 leading-relaxed">
+            <strong className="text-foreground">Automated relevance filtering:</strong>{" "}
+            Deterministic disambiguation and spam-suppression rules run on headlines and titles,
+            which can occasionally filter ambiguous phrasing.
           </li>
         </ul>
       </section>

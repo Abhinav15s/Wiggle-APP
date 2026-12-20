@@ -11,7 +11,7 @@ import {
 import { buildNormalizedHivePoints, formatAxisTime } from "./HiveGraph";
 import { hiveScoreValue, HiveDeltaBadge } from "./SignalVisuals";
 
-const PEER_COLORS = ["#f59e0b", "#3b82f6", "#22c58b", "#a855f7"];
+const PEER_COLORS = ["#d9532f", "#4c5fd5", "#2f8b80", "#b4437e"];
 
 export default function HivePeerGraph({
   primarySignal,
@@ -131,8 +131,8 @@ export default function HivePeerGraph({
       height: container.clientHeight || 280,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
-        textColor: "#787c85",
-        fontFamily: '"Inter", ui-sans-serif, system-ui, sans-serif',
+        textColor: "#5b6472",
+        fontFamily: '"Geist Mono", ui-monospace, monospace',
         fontSize: 11,
         attributionLogo: false,
       },
@@ -142,17 +142,17 @@ export default function HivePeerGraph({
       grid: {
         vertLines: { visible: false },
         horzLines: {
-          color: "rgba(255, 255, 255, 0.085)",
+          color: "rgba(32, 36, 46, 0.12)",
           style: LineStyle.Dotted,
         },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
         vertLine: {
-          color: "rgba(255, 255, 255, 0.2)",
+          color: "rgba(32, 36, 46, 0.32)",
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: "#23262d",
+          labelBackgroundColor: "#262933",
         },
         horzLine: {
           visible: false,
@@ -182,12 +182,10 @@ export default function HivePeerGraph({
         lineType: LineType.Simple,
         crosshairMarkerVisible: true,
         crosshairMarkerRadius: track.isPrimary ? 4.5 : 3.5,
-        crosshairMarkerBorderColor: "#14161a",
+        crosshairMarkerBorderColor: "#fdfcf9",
         crosshairMarkerBackgroundColor: track.color,
         crosshairMarkerBorderWidth: 2,
-        lastPriceAnimation: track.isPrimary
-          ? LastPriceAnimationMode.Continuous
-          : LastPriceAnimationMode.Disabled,
+        lastPriceAnimation: LastPriceAnimationMode.Disabled,
         priceLineVisible: false,
         lastValueVisible: false,
         autoscaleInfoProvider: autoscaleProvider,
@@ -275,8 +273,8 @@ export default function HivePeerGraph({
         Peer Hive comparison for {tracks.map((t) => `${t.name} (${t.liveHive}/100)`).join(", ")}.
       </figcaption>
 
-      {/* Multi-entity legend row + Wiggle watermark */}
-      <div className="flex items-start justify-between gap-3 mb-3">
+      {/* Multi-entity legend row */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 min-w-0">
           {tracks.map((track) => {
             const isHidden = hiddenIds.has(track.id);
@@ -301,26 +299,21 @@ export default function HivePeerGraph({
                 <span className={track.isPrimary ? "text-foreground font-medium" : "text-muted-foreground"}>
                   {track.name}
                 </span>
-                <strong className="font-mono font-semibold text-foreground tabular-nums">
-                  {displayVal}
+                <strong className="num font-semibold text-foreground">
+                  Hive {displayVal}/100
                 </strong>
-                {track.isPrimary && !hoveredMap && <HiveDeltaBadge delta={track.delta7d} />}
+                {track.isPrimary && !hoveredMap && (
+                  <HiveDeltaBadge delta={track.delta7d} suffix=" pts · 7d" />
+                )}
               </button>
             );
           })}
           {hoveredMap?.date && (
-            <span className="text-xs font-mono text-muted-foreground tabular-nums">
+            <span className="text-xs num text-muted-foreground">
               {hoveredMap.date}
             </span>
           )}
         </div>
-
-        <span
-          aria-hidden="true"
-          className="font-display font-bold text-base sm:text-xl tracking-tight text-foreground/35 select-none pointer-events-none leading-none shrink-0"
-        >
-          Wiggle
-        </span>
       </div>
 
       {/* Open TradingView multi-series canvas */}
@@ -353,17 +346,17 @@ export default function HivePeerGraph({
         </div>
 
         {hasData && (
-          <div className="flex items-center gap-0.5 sm:gap-1" role="group" aria-label="Chart timeframe">
-            {["7D", "14D", "30D", "ALL"].map((r) => (
+          <div className="flex items-center gap-1" role="group" aria-label="Chart timeframe">
+            {["7D", "30D", "ALL"].map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setRange(r)}
                 aria-pressed={range === r}
-                className={`min-h-8 sm:min-h-7 px-2.5 rounded text-xs font-mono tracking-tight transition-colors cursor-pointer ${
+                className={`min-h-9 sm:min-h-7 px-2.5 rounded text-xs num transition-colors cursor-pointer ${
                   range === r
-                    ? "text-foreground font-semibold bg-muted/60 sm:bg-transparent"
-                    : "text-muted-foreground hover:text-foreground/85"
+                    ? "bg-primary text-primary-foreground font-medium"
+                    : "text-muted-foreground hover:text-foreground hover:bg-accent"
                 }`}
               >
                 {r}

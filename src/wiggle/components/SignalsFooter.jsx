@@ -43,37 +43,44 @@ function openLegalTab(tab) {
 
 export function SignalsFooter() {
   return (
-    <footer className="site-footer" aria-label="Site footer">
-      <div className="site-footer-inner">
+    <footer className="mt-20 border-t bg-background" aria-label="Site footer">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,320px)_1fr] gap-8 items-start">
-          <div className="site-footer-brand">
-            <span className="site-footer-wordmark">
+          <div className="space-y-3">
+            <span className="inline-flex items-center gap-2">
               <WREmblem className="size-6 shrink-0" />
-              <span>Wiggle Room</span>
+              <span className="font-display text-2xl leading-none text-foreground">
+                Wiggle Room
+              </span>
             </span>
-            <p>
+            <p className="text-sm text-muted-foreground leading-relaxed">
               Public internet attention index tracking entity mindshare %, 7-day Hive score
               changes, and linked coverage drivers across Tech &amp; AI, Politics, Culture,
               Economics, and Crypto.
             </p>
           </div>
 
-          <div className="site-footer-columns">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-sm">
             <nav aria-label="Index navigation">
-              <h4>Index</h4>
-              <ul>
+              <h4 className="eyebrow text-foreground pb-2 border-b">Index</h4>
+              <ul className="mt-3 space-y-2">
                 {INDEX_LINKS.map(({ id, label }) => (
                   <li key={id}>
                     <button
                       type="button"
                       onClick={() => sendSignalsAction({ type: "view", view: id })}
+                      className="text-muted-foreground hover:text-foreground underline-offset-4 hover:underline cursor-pointer"
                     >
-                      <span>{label}</span>
+                      {label}
                     </button>
                   </li>
                 ))}
                 <li>
-                  <button type="button" onClick={() => sendSignalsAction({ type: "propose" })}>
+                  <button
+                    type="button"
+                    onClick={() => sendSignalsAction({ type: "propose" })}
+                    className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground underline-offset-4 hover:underline cursor-pointer"
+                  >
                     <Plus aria-hidden="true" className="size-3.5 shrink-0" />
                     <span>Suggest an entity</span>
                   </button>
@@ -82,22 +89,32 @@ export function SignalsFooter() {
             </nav>
 
             <nav aria-label="Methodology and sources">
-              <h4>Methodology &amp; Sources</h4>
-              <ul>
+              <h4 className="eyebrow text-foreground pb-2 border-b">Methodology &amp; Sources</h4>
+              <ul className="mt-3 space-y-2">
                 <li>
-                  <a href="/methodology">
-                    <span>Methodology</span>
+                  <a
+                    href="/methodology"
+                    className="text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+                  >
+                    Methodology
                   </a>
                 </li>
                 <li>
-                  <a href="/methodology#sources">
-                    <span>Data sources &amp; pillars</span>
+                  <a
+                    href="/methodology#sources"
+                    className="text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+                  >
+                    Data sources &amp; pillars
                   </a>
                 </li>
                 {DISCLOSURES.map((item) => (
                   <li key={item.tab}>
-                    <button type="button" onClick={() => openLegalTab(item.tab)}>
-                      <span>{item.label}</span>
+                    <button
+                      type="button"
+                      onClick={() => openLegalTab(item.tab)}
+                      className="text-muted-foreground hover:text-foreground underline-offset-4 hover:underline cursor-pointer"
+                    >
+                      {item.label}
                     </button>
                   </li>
                 ))}
@@ -105,17 +122,24 @@ export function SignalsFooter() {
             </nav>
 
             <nav aria-label="Legal and standards">
-              <h4>Legal</h4>
-              <ul>
+              <h4 className="eyebrow text-foreground pb-2 border-b">Legal</h4>
+              <ul className="mt-3 space-y-2">
                 {LEGAL_LINKS.map((item) => (
                   <li key={item.label}>
                     {item.href ? (
-                      <a href={item.href}>
-                        <span>{item.label}</span>
+                      <a
+                        href={item.href}
+                        className="text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+                      >
+                        {item.label}
                       </a>
                     ) : (
-                      <button type="button" onClick={() => openLegalTab(item.tab)}>
-                        <span>{item.label}</span>
+                      <button
+                        type="button"
+                        onClick={() => openLegalTab(item.tab)}
+                        className="text-muted-foreground hover:text-foreground underline-offset-4 hover:underline cursor-pointer"
+                      >
+                        {item.label}
                       </button>
                     )}
                   </li>
@@ -125,23 +149,25 @@ export function SignalsFooter() {
           </div>
         </div>
 
-        <div className="site-footer-bar">
-          <p className="site-footer-copy">
-            © {new Date().getFullYear()} Wiggle Room<span aria-hidden="true"> · </span>
-            <span className="site-footer-motto">
-              The attention index of the open internet.
-            </span>
-          </p>
-          <button type="button" className="site-footer-top" onClick={() => smoothScrollToTop()}>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-6 border-t text-xs text-muted-foreground">
+          <div className="space-y-1">
+            <p>
+              © {new Date().getFullYear()} Wiggle Room · The attention index of the open internet.
+            </p>
+            <p>
+              Wiggle Room tracks public internet attention and mindshare trends for informational
+              and research purposes. Nothing here is investment, legal, or medical advice.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => smoothScrollToTop()}
+            className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-md border bg-card px-3 py-1.5 text-xs text-foreground hover:bg-accent transition-colors cursor-pointer shrink-0"
+          >
             <span>Back to top</span>
             <ArrowUp aria-hidden="true" className="size-3.5" />
           </button>
         </div>
-
-        <p className="site-footer-disclaimer">
-          Wiggle Room tracks public internet attention and mindshare trends for informational and
-          research purposes. Nothing here is investment, legal, or medical advice.
-        </p>
       </div>
     </footer>
   );

@@ -77,7 +77,7 @@ export default function WorkspaceLayout() {
           onProfileClick={() => setProfileOpen(true)}
         />
         <CookieBanner onOpenLegal={setLegalTab} />
-        <main className="signals-main flex-1 w-full min-w-0 px-4 sm:px-7 lg:px-12 max-w-[1500px] mx-auto">
+        <main className="signals-main flex-1 w-full min-w-0">
           <Outlet />
         </main>
         <SignalsFooter />

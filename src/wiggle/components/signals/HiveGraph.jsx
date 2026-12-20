@@ -199,12 +199,14 @@ export default function HiveGraph({ signal }) {
   const sharePct = signal?.hiveSharePct;
   const rank = signal?.hiveRank;
 
-  const { hivePoints, scaleBounds, periodDelta, periodMin, periodMax } = useMemo(() => {
+  const { hivePoints, dailyAnchors, scaleBounds, periodDelta, periodMin, periodMax } = useMemo(() => {
     const historyLen = signal?.hiveData?.history?.length || 30;
     const sliceLen =
-      range === "7D" ? 8 : range === "14D" ? 15 : range === "30D" ? 30 : historyLen;
+      range === "7D" ? 8 : range === "30D" ? 30 : historyLen;
     const anchors = buildDailyAnchors(signal, sliceLen);
-    const expanded = expandSubDailyHiveSeries(anchors, signal?.id);
+    const plotted = anchors
+      .filter((a) => a.daySec !== null)
+      .map((a) => ({ time: a.daySec, value: Math.round(a.hive * 10) / 10 }));
 
     let minValue = 0;
     let maxValue = 100;
@@ -222,8 +224,8 @@ export default function HiveGraph({ signal }) {
           : Math.round(anchors[anchors.length - 1].hive - anchors[0].hive);
     }
 
-    if (expanded.length > 0) {
-      const vals = expanded.map((p) => p.value);
+    if (plotted.length > 0) {
+      const vals = plotted.map((p) => p.value);
       const rawMin = Math.min(...vals);
       const rawMax = Math.max(...vals);
       minValue = Math.max(0, Math.floor((rawMin - 7) / 10) * 10);
@@ -239,7 +241,8 @@ export default function HiveGraph({ signal }) {
     }
 
     return {
-      hivePoints: expanded,
+      hivePoints: plotted,
+      dailyAnchors: anchors,
       scaleBounds: { minValue, maxValue },
       periodDelta: pDelta,
       periodMin: pMin,
@@ -276,8 +279,8 @@ export default function HiveGraph({ signal }) {
       height: container.clientHeight || 260,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
-        textColor: "#787c85",
-        fontFamily: '"Inter", ui-sans-serif, system-ui, sans-serif',
+        textColor: "#5b6472",
+        fontFamily: '"Geist Mono", ui-monospace, monospace',
         fontSize: 11,
         attributionLogo: false,
       },
@@ -287,17 +290,17 @@ export default function HiveGraph({ signal }) {
       grid: {
         vertLines: { visible: false },
         horzLines: {
-          color: "rgba(255, 255, 255, 0.085)",
+          color: "rgba(32, 36, 46, 0.12)",
           style: LineStyle.Dotted,
         },
       },
       crosshair: {
         mode: CrosshairMode.MagnetOHLC,
         vertLine: {
-          color: "rgba(255, 255, 255, 0.2)",
+          color: "rgba(32, 36, 46, 0.32)",
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: "#23262d",
+          labelBackgroundColor: "#262933",
         },
         horzLine: {
           visible: false,
@@ -320,15 +323,15 @@ export default function HiveGraph({ signal }) {
     });
 
     const hiveSeries = chart.addSeries(LineSeries, {
-      color: "#f59e0b",
+      color: "#d9532f",
       lineWidth: 2,
       lineType: LineType.Simple,
       crosshairMarkerVisible: true,
       crosshairMarkerRadius: 4.5,
-      crosshairMarkerBorderColor: "#14161a",
-      crosshairMarkerBackgroundColor: "#f59e0b",
+      crosshairMarkerBorderColor: "#fdfcf9",
+      crosshairMarkerBackgroundColor: "#d9532f",
       crosshairMarkerBorderWidth: 2,
-      lastPriceAnimation: LastPriceAnimationMode.Continuous,
+      lastPriceAnimation: LastPriceAnimationMode.Disabled,
       priceLineVisible: false,
       lastValueVisible: false,
       autoscaleInfoProvider: autoscaleProvider,
@@ -398,53 +401,90 @@ export default function HiveGraph({ signal }) {
         {periodMin} to {periodMax} over {range}.
       </figcaption>
 
-      {/* Open terminal header row: live Hive readout left, Wiggle watermark right */}
-      <div className="flex items-center justify-between gap-3 mb-2.5">
+      {/* Header row: live Hive readout left, honest history label right */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm min-w-0">
           <span className="inline-flex items-center gap-2">
-            <span className="size-2 rounded-full bg-[#f59e0b] shrink-0" />
+            <span className="size-2 rounded-full bg-signal shrink-0" />
             <span className="text-muted-foreground text-[13px]">Hive</span>
-            <strong className="font-mono font-semibold text-base text-foreground tabular-nums">
+            <strong className="num font-semibold text-base text-foreground">
               {activeHive}
             </strong>
-            <span className="text-xs text-muted-foreground font-mono">/100</span>
+            <span className="text-xs text-muted-foreground num">/100</span>
           </span>
 
           <span className="text-xs text-muted-foreground">· {activeTier}</span>
 
           {activeDateLabel ? (
-            <span className="text-xs font-mono text-muted-foreground tabular-nums">
+            <span className="text-xs num text-muted-foreground">
               {activeDateLabel}
             </span>
           ) : (
-            <HiveDeltaBadge delta={periodDelta} suffix={` (${range})`} showZero />
+            <HiveDeltaBadge delta={periodDelta} suffix={` Hive pts (${range})`} showZero />
           )}
         </div>
 
-        <span
-          aria-hidden="true"
-          className="font-display font-bold text-base sm:text-xl tracking-tight text-foreground/35 select-none pointer-events-none leading-none shrink-0"
-        >
-          Wiggle
-        </span>
+        {hasData && (
+          <span className="eyebrow rounded-sm border px-2 py-0.5 text-[10px] text-muted-foreground">
+            {signal?.hiveHistorySource === "snapshots"
+              ? "Measured snapshots"
+              : "Modelled history"}
+          </span>
+        )}
       </div>
 
-      {/* Open borderless TradingView canvas */}
-      <div className="relative h-[220px] sm:h-[268px] w-full min-w-0 overflow-hidden touch-pan-y">
+      {/* Chart canvas with explicit Hive score axis label */}
+      <div
+        className="relative h-[220px] sm:h-[268px] w-full min-w-0 overflow-hidden touch-pan-y"
+        onMouseLeave={() => setHoveredPoint(null)}
+      >
+        <span
+          aria-hidden="true"
+          className="absolute right-1 top-1 z-10 eyebrow text-[10px] text-muted-foreground pointer-events-none select-none"
+        >
+          Hive score
+        </span>
         {hasData ? (
           <div ref={containerRef} className="w-full h-full min-w-0" />
         ) : (
-          <div className="h-full flex items-center justify-center border border-dashed border-border/60 rounded text-xs text-muted-foreground">
-            Syncing live Hive chart…
+          <div className="h-full flex items-center justify-center border border-dashed rounded text-xs text-muted-foreground">
+            No historical snapshots recorded yet.
           </div>
         )}
       </div>
 
+      {/* Accessible table alternative */}
+      {dailyAnchors.length > 0 && (
+        <details className="mt-2 text-xs text-muted-foreground">
+          <summary className="cursor-pointer hover:text-foreground py-1">
+            View {dailyAnchors.length} daily data points
+          </summary>
+          <div className="mt-2 max-h-44 overflow-auto rounded border bg-background">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="eyebrow border-b text-left text-muted-foreground">
+                  <th className="px-3 py-1.5 font-normal">Date</th>
+                  <th className="px-3 py-1.5 text-right font-normal">Hive score</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {dailyAnchors.map((pt) => (
+                  <tr key={pt.date}>
+                    <td className="num px-3 py-1">{pt.date}</td>
+                    <td className="num px-3 py-1 text-right">{Math.round(pt.hive)}/100</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+
       {/* Minimal bottom summary & timeframe selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mt-2 pt-3 border-t border-border text-xs">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground font-mono tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-3 mt-2 pt-3 border-t text-xs">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground num">
           {typeof rank === "number" && (
-            <span className="text-foreground/90 font-medium">Rank #{rank}</span>
+            <span className="text-foreground font-medium">Rank #{rank}</span>
           )}
           {typeof sharePct === "number" && <span>{sharePct.toFixed(1)}% Hive share</span>}
           {hasData && (
@@ -452,28 +492,20 @@ export default function HiveGraph({ signal }) {
               Range {periodMin}–{periodMax}
             </span>
           )}
-          {hasData && (
-            <span className="text-muted-foreground/80">
-              ·{" "}
-              {signal?.hiveHistorySource === "snapshots"
-                ? "Live snapshot history"
-                : "Modelled history (collecting snapshots)"}
-            </span>
-          )}
         </div>
 
         {hasData && (
-          <div className="flex items-center gap-0.5 sm:gap-1" role="group" aria-label="Chart timeframe">
-            {["7D", "14D", "30D", "ALL"].map((r) => (
+          <div className="flex items-center gap-1" role="group" aria-label="Chart timeframe">
+            {["7D", "30D", "ALL"].map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setRange(r)}
                 aria-pressed={range === r}
-                className={`min-h-8 sm:min-h-7 px-2.5 rounded text-xs font-mono tracking-tight transition-colors cursor-pointer ${
+                className={`min-h-9 sm:min-h-7 px-2.5 rounded text-xs num transition-colors cursor-pointer ${
                   range === r
-                    ? "text-foreground font-semibold bg-muted/60 sm:bg-transparent"
-                    : "text-muted-foreground hover:text-foreground/85"
+                    ? "bg-primary text-primary-foreground font-medium"
+                    : "text-muted-foreground hover:text-foreground hover:bg-accent"
                 }`}
               >
                 {r}

@@ -11,12 +11,17 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as ChangesRouteImport } from './routes/changes'
+import { Route as ConnectionsRouteImport } from './routes/connections'
 import { Route as MarketsRouteImport } from './routes/markets'
 import { Route as MethodologyRouteImport } from './routes/methodology'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignalsRouteImport } from './routes/signals'
 import { Route as VaultRouteImport } from './routes/vault'
+import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as WireRouteImport } from './routes/wire'
+import { Route as EntitiesIndexRouteImport } from './routes/entities.index'
+import { Route as EntitiesSlugRouteImport } from './routes/entities.$slug'
 import { Route as EntitySlugRouteImport } from './routes/entity.$slug'
 import { Route as ApiInternalHiveSnapshotCronRouteImport } from './routes/api/internal/hive-snapshot-cron'
 import { Route as ApiPublicEmbedTopicRouteImport } from './routes/api/public/embed-topic'
@@ -38,6 +43,16 @@ const IndexRoute = IndexRouteImport.update({
 const AccountRoute = AccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChangesRoute = ChangesRouteImport.update({
+  id: '/changes',
+  path: '/changes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectionsRoute = ConnectionsRouteImport.update({
+  id: '/connections',
+  path: '/connections',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarketsRoute = MarketsRouteImport.update({
@@ -65,9 +80,24 @@ const VaultRoute = VaultRouteImport.update({
   path: '/vault',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WatchlistRoute = WatchlistRouteImport.update({
+  id: '/watchlist',
+  path: '/watchlist',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WireRoute = WireRouteImport.update({
   id: '/wire',
   path: '/wire',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EntitiesIndexRoute = EntitiesIndexRouteImport.update({
+  id: '/entities/',
+  path: '/entities/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EntitiesSlugRoute = EntitiesSlugRouteImport.update({
+  id: '/entities/$slug',
+  path: '/entities/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EntitySlugRoute = EntitySlugRouteImport.update({
@@ -137,13 +167,18 @@ const ApiPublicSportsTickerRoute = ApiPublicSportsTickerRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/changes': typeof ChangesRoute
+  '/connections': typeof ConnectionsRoute
   '/markets': typeof MarketsRoute
   '/methodology': typeof MethodologyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signals': typeof SignalsRoute
   '/vault': typeof VaultRoute
+  '/watchlist': typeof WatchlistRoute
   '/wire': typeof WireRoute
+  '/entities/$slug': typeof EntitiesSlugRoute
   '/entity/$slug': typeof EntitySlugRoute
+  '/entities/': typeof EntitiesIndexRoute
   '/api/internal/hive-snapshot-cron': typeof ApiInternalHiveSnapshotCronRoute
   '/api/public/embed-topic': typeof ApiPublicEmbedTopicRoute
   '/api/public/hive-index': typeof ApiPublicHiveIndexRoute
@@ -159,13 +194,18 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/changes': typeof ChangesRoute
+  '/connections': typeof ConnectionsRoute
   '/markets': typeof MarketsRoute
   '/methodology': typeof MethodologyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signals': typeof SignalsRoute
   '/vault': typeof VaultRoute
+  '/watchlist': typeof WatchlistRoute
   '/wire': typeof WireRoute
+  '/entities/$slug': typeof EntitiesSlugRoute
   '/entity/$slug': typeof EntitySlugRoute
+  '/entities': typeof EntitiesIndexRoute
   '/api/internal/hive-snapshot-cron': typeof ApiInternalHiveSnapshotCronRoute
   '/api/public/embed-topic': typeof ApiPublicEmbedTopicRoute
   '/api/public/hive-index': typeof ApiPublicHiveIndexRoute
@@ -182,13 +222,18 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/changes': typeof ChangesRoute
+  '/connections': typeof ConnectionsRoute
   '/markets': typeof MarketsRoute
   '/methodology': typeof MethodologyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signals': typeof SignalsRoute
   '/vault': typeof VaultRoute
+  '/watchlist': typeof WatchlistRoute
   '/wire': typeof WireRoute
+  '/entities/$slug': typeof EntitiesSlugRoute
   '/entity/$slug': typeof EntitySlugRoute
+  '/entities/': typeof EntitiesIndexRoute
   '/api/internal/hive-snapshot-cron': typeof ApiInternalHiveSnapshotCronRoute
   '/api/public/embed-topic': typeof ApiPublicEmbedTopicRoute
   '/api/public/hive-index': typeof ApiPublicHiveIndexRoute
@@ -206,13 +251,18 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/account'
+    | '/changes'
+    | '/connections'
     | '/markets'
     | '/methodology'
     | '/reset-password'
     | '/signals'
     | '/vault'
+    | '/watchlist'
     | '/wire'
+    | '/entities/$slug'
     | '/entity/$slug'
+    | '/entities/'
     | '/api/internal/hive-snapshot-cron'
     | '/api/public/embed-topic'
     | '/api/public/hive-index'
@@ -228,13 +278,18 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/account'
+    | '/changes'
+    | '/connections'
     | '/markets'
     | '/methodology'
     | '/reset-password'
     | '/signals'
     | '/vault'
+    | '/watchlist'
     | '/wire'
+    | '/entities/$slug'
     | '/entity/$slug'
+    | '/entities'
     | '/api/internal/hive-snapshot-cron'
     | '/api/public/embed-topic'
     | '/api/public/hive-index'
@@ -250,13 +305,18 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/account'
+    | '/changes'
+    | '/connections'
     | '/markets'
     | '/methodology'
     | '/reset-password'
     | '/signals'
     | '/vault'
+    | '/watchlist'
     | '/wire'
+    | '/entities/$slug'
     | '/entity/$slug'
+    | '/entities/'
     | '/api/internal/hive-snapshot-cron'
     | '/api/public/embed-topic'
     | '/api/public/hive-index'
@@ -273,13 +333,18 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
+  ChangesRoute: typeof ChangesRoute
+  ConnectionsRoute: typeof ConnectionsRoute
   MarketsRoute: typeof MarketsRoute
   MethodologyRoute: typeof MethodologyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignalsRoute: typeof SignalsRoute
   VaultRoute: typeof VaultRoute
+  WatchlistRoute: typeof WatchlistRoute
   WireRoute: typeof WireRoute
+  EntitiesSlugRoute: typeof EntitiesSlugRoute
   EntitySlugRoute: typeof EntitySlugRoute
+  EntitiesIndexRoute: typeof EntitiesIndexRoute
   ApiInternalHiveSnapshotCronRoute: typeof ApiInternalHiveSnapshotCronRoute
   ApiPublicEmbedTopicRoute: typeof ApiPublicEmbedTopicRoute
   ApiPublicHiveIndexRoute: typeof ApiPublicHiveIndexRoute
@@ -307,6 +372,20 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/changes': {
+      id: '/changes'
+      path: '/changes'
+      fullPath: '/changes'
+      preLoaderRoute: typeof ChangesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connections': {
+      id: '/connections'
+      path: '/connections'
+      fullPath: '/connections'
+      preLoaderRoute: typeof ConnectionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/markets': {
@@ -344,11 +423,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VaultRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/watchlist': {
+      id: '/watchlist'
+      path: '/watchlist'
+      fullPath: '/watchlist'
+      preLoaderRoute: typeof WatchlistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/wire': {
       id: '/wire'
       path: '/wire'
       fullPath: '/wire'
       preLoaderRoute: typeof WireRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/entities/': {
+      id: '/entities/'
+      path: '/entities'
+      fullPath: '/entities/'
+      preLoaderRoute: typeof EntitiesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/entities/$slug': {
+      id: '/entities/$slug'
+      path: '/entities/$slug'
+      fullPath: '/entities/$slug'
+      preLoaderRoute: typeof EntitiesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/entity/$slug': {
@@ -441,13 +541,18 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
+  ChangesRoute: ChangesRoute,
+  ConnectionsRoute: ConnectionsRoute,
   MarketsRoute: MarketsRoute,
   MethodologyRoute: MethodologyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignalsRoute: SignalsRoute,
   VaultRoute: VaultRoute,
+  WatchlistRoute: WatchlistRoute,
   WireRoute: WireRoute,
+  EntitiesSlugRoute: EntitiesSlugRoute,
   EntitySlugRoute: EntitySlugRoute,
+  EntitiesIndexRoute: EntitiesIndexRoute,
   ApiInternalHiveSnapshotCronRoute: ApiInternalHiveSnapshotCronRoute,
   ApiPublicEmbedTopicRoute: ApiPublicEmbedTopicRoute,
   ApiPublicHiveIndexRoute: ApiPublicHiveIndexRoute,

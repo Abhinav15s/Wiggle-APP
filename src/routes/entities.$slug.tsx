@@ -1,0 +1,371 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowUpRight, Share2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { z } from "zod";
+import { PILLAR_LABELS, getEntity as getSeedEntity, hiveLevel } from "@/data/wiggle";
+import { useWiggleData } from "@/lib/wiggle-data";
+import { ArenaTag, Delta, EntityAvatar, WatchButton } from "@/components/entity-bits";
+import { AttentionChart } from "@/components/attention-chart";
+import { ChangeFeed } from "@/components/change-feed";
+import { cn } from "@/lib/utils";
+
+const TABS = [
+  { id: "overview", label: "Overview" },
+  { id: "changes", label: "What's changing" },
+  { id: "sources", label: "Sources" },
+] as const;
+
+export const Route = createFileRoute("/entities/$slug")({
+  validateSearch: z.object({ tab: z.string().optional() }),
+  loader: ({ params }) => {
+    const entity = getSeedEntity(params.slug);
+    return entity
+      ? { name: entity.name, role: entity.role, description: entity.description }
+      : { name: params.slug, role: "Entity", description: "Live attention profile on Wiggle Room." };
+  },
+  head: ({ loaderData }) => {
+    if (!loaderData) return { meta: [{ title: "Profile — Wiggle Room" }] };
+    const title = `${loaderData.name} — ${loaderData.role} | Wiggle Room`;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: loaderData.description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: loaderData.description },
+        { property: "og:type", content: "profile" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+    };
+  },
+  component: Profile,
+});
+
+function Stat({ label, children, note }: { label: string; children: ReactNode; note: string }) {
+  return (
+    <div className="bg-card p-5">
+      <p className="eyebrow text-muted-foreground">{label}</p>
+      <p className="num mt-2 text-4xl">{children}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+    </div>
+  );
+}
+
+function Bar({
+  label,
+  note,
+  value,
+  tone,
+}: {
+  label: string;
+  note: string;
+  value: number | null;
+  tone: string;
+}) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="font-medium">{label}</span>
+        <span className="num text-sm">
+          {value === null ? "No data" : `${Math.round(value)}/100`}
+        </span>
+      </div>
+      <div className="mt-1.5 h-2 rounded-full bg-muted">
+        {value !== null && (
+          <div className={cn("h-full rounded-full", tone)} style={{ width: `${value}%` }} />
+        )}
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+    </div>
+  );
+}
+
+function Profile() {
+  const { slug } = Route.useParams();
+  const search = Route.useSearch();
+  const { entities, events, loading, snapshotLabel, getEntity } = useWiggleData();
+  const entity = getEntity(slug);
+
+  if (!entity) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-24 text-center">
+        <h1 className="font-display text-5xl">
+          {loading ? "Loading entity…" : "No record found"}
+        </h1>
+        <p className="mt-3 text-muted-foreground">
+          {loading
+            ? "Fetching live profile from the tracked registry."
+            : "This person or organisation isn't in the tracked universe yet."}
+        </p>
+        <Link to="/entities" className="mt-6 inline-block underline underline-offset-4">
+          Browse everyone we track
+        </Link>
+      </div>
+    );
+  }
+
+  const tab = TABS.find((t) => t.id === search.tab)?.id ?? "overview";
+  const changes = events.filter((e) => e.entity === entity.slug);
+
+  return (
+    <article>
+      <header className="border-b">
+        <div className="mx-auto max-w-7xl px-4 pb-6 pt-6 sm:px-6 sm:pb-8 sm:pt-10">
+          <nav className="eyebrow text-muted-foreground" aria-label="Breadcrumb">
+            <Link to="/entities" className="hover:text-foreground">
+              People &amp; Organisations
+            </Link>{" "}
+            /{" "}
+            <Link to="/" search={{ arena: entity.arena }} className="hover:text-foreground">
+              {entity.arena}
+            </Link>
+          </nav>
+          <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-start">
+            <EntityAvatar entity={entity} size="lg" />
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display text-4xl leading-none sm:text-7xl">{entity.name}</h1>
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span className="eyebrow text-muted-foreground">{entity.type}</span>
+                <ArenaTag arena={entity.arena} />
+                {entity.wikipediaUrl && (
+                  <a
+                    href={entity.wikipediaUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="eyebrow inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+                  >
+                    Wikipedia <ArrowUpRight className="size-3" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+              <p className="mt-1 text-lg">{entity.role}</p>
+              <p className="mt-3 max-w-2xl text-muted-foreground">{entity.description}</p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <WatchButton slug={entity.slug} name={entity.name} />
+              <Link
+                to="/connections"
+                search={{ focus: entity.slug }}
+                className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground hover:opacity-90"
+              >
+                <Share2 className="size-4" aria-hidden="true" /> Show network
+              </Link>
+            </div>
+          </div>
+
+          <div className="mt-8 grid gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-2 lg:grid-cols-4">
+            <Stat label="Hive / 100" note="Intensity of measured attention">
+              <span className="text-signal">{entity.hive}</span>
+            </Stat>
+            <Stat label="Right now" note="80+ Surging · 60+ Hot · 40+ Steady">
+              {hiveLevel(entity.hive)}
+            </Stat>
+            <Stat label="Hive pts · 7d" note="Change against a week ago">
+              <Delta value={entity.delta7d} className="text-4xl font-normal [&_svg]:size-7" />
+            </Stat>
+            <Stat
+              label="Rank"
+              note={
+                entity.sharePct !== null
+                  ? `${entity.sharePct.toFixed(1)}% of ${entities.length} tracked`
+                  : `Of ${entities.length} tracked entities`
+              }
+            >
+              #{entity.rank}
+            </Stat>
+          </div>
+          <p className="mt-3 rounded-md border-l-2 border-signal bg-card px-4 py-3 text-sm">
+            <span className="eyebrow mr-2 text-signal">Why it's moving</span>
+            {entity.why}
+          </p>
+        </div>
+        <div
+          className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6"
+          role="tablist"
+          aria-label="Profile sections"
+        >
+          {TABS.map((t) => (
+            <Link
+              key={t.id}
+              to="/entities/$slug"
+              params={{ slug: entity.slug }}
+              search={t.id === "overview" ? {} : { tab: t.id }}
+              resetScroll={false}
+              role="tab"
+              aria-selected={tab === t.id}
+              className={cn(
+                "-mb-px shrink-0 border-b-2 px-3 py-3 text-sm transition-colors",
+                tab === t.id
+                  ? "border-signal font-medium text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t.label}
+              {t.id === "changes" && (
+                <span className="num ml-1.5 text-xs text-muted-foreground">{changes.length}</span>
+              )}
+            </Link>
+          ))}
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-10">
+        {tab === "overview" && (
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="space-y-10">
+              <section>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="font-display text-3xl">Attention history</h2>
+                  <span className="eyebrow text-muted-foreground">
+                    {entity.historySource === "snapshots" ? "Measured snapshots" : "Modelled history"}
+                  </span>
+                </div>
+                <p className="mb-4 text-sm text-muted-foreground">
+                  Daily Hive score over the last {Math.max(entity.history.length, 30)} days.
+                </p>
+                <div className="rounded-md border bg-card p-5">
+                  {entity.history.length >= 2 ? (
+                    <AttentionChart data={entity.history} />
+                  ) : (
+                    <p className="py-12 text-center text-sm text-muted-foreground">
+                      {loading ? "Loading live history…" : "No daily history points recorded yet."}
+                    </p>
+                  )}
+                </div>
+              </section>
+              <section>
+                <h2 className="mb-4 font-display text-3xl">Recent developments</h2>
+                <ChangeFeed items={changes.slice(0, 5)} showEntity={false} />
+              </section>
+            </div>
+            <aside className="space-y-10">
+              <section>
+                <h2 className="font-display text-3xl">What drives the score</h2>
+                <p className="mb-4 text-sm text-muted-foreground">
+                  The five attention pillars behind Hive.
+                </p>
+                <div className="space-y-4 rounded-md border bg-card p-5">
+                  {PILLAR_LABELS.map((pl) => (
+                    <Bar
+                      key={pl.key}
+                      label={pl.label}
+                      note={pl.note}
+                      value={entity.pillars[pl.key]}
+                      tone="bg-signal"
+                    />
+                  ))}
+                </div>
+              </section>
+              {entity.polymarket && (
+                <section aria-labelledby="polymarket-heading">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h2 id="polymarket-heading" className="font-display text-3xl">
+                      Market odds
+                    </h2>
+                    <span className="eyebrow text-muted-foreground">{entity.polymarket.source}</span>
+                  </div>
+                  <p className="mb-4 text-sm text-muted-foreground">
+                    External prediction market pricing, separate from Hive attention.
+                  </p>
+                  <div className="rounded-md border bg-card p-5">
+                    <p className="text-sm font-medium leading-snug">{entity.polymarket.question}</p>
+                    <div className="mt-4 flex items-baseline justify-between gap-3 border-t pt-4">
+                      <div>
+                        <span className="eyebrow block text-muted-foreground">Implied probability</span>
+                        <span className="font-display text-4xl num text-signal">
+                          {entity.polymarket.probability}%
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="eyebrow block text-muted-foreground">24h volume</span>
+                        <span className="text-sm font-medium num">
+                          {entity.polymarket.volume24h >= 1_000_000
+                            ? `$${(entity.polymarket.volume24h / 1_000_000).toFixed(1)}M`
+                            : entity.polymarket.volume24h >= 1_000
+                              ? `$${Math.round(entity.polymarket.volume24h / 1_000)}k`
+                              : `$${entity.polymarket.volume24h}`}
+                        </span>
+                      </div>
+                    </div>
+                    {entity.polymarket.url && (
+                      <a
+                        href={entity.polymarket.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-signal hover:underline"
+                      >
+                        View on {entity.polymarket.source}
+                        <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                </section>
+              )}
+              {entity.facts.length > 0 && (
+                <section>
+                  <h2 className="mb-4 font-display text-3xl">Key facts</h2>
+                  <ul className="space-y-3 rounded-md border bg-card p-5 text-sm">
+                    {entity.facts.map((f) => (
+                      <li key={f} className="flex gap-3 break-all">
+                        <span className="mt-2 size-1.5 shrink-0 rounded-full bg-signal" />
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </aside>
+          </div>
+        )}
+
+        {tab === "changes" && (
+          <section>
+            <h2 className="mb-4 font-display text-3xl">What's changing</h2>
+            <ChangeFeed items={changes} showEntity={false} />
+          </section>
+        )}
+
+        {tab === "sources" && (
+          <section className="max-w-3xl">
+            <h2 className="font-display text-3xl">Sources and methodology</h2>
+            <p className="mb-6 text-sm text-muted-foreground">
+              {snapshotLabel}.{" "}
+              <Link to="/methodology" className="underline underline-offset-4">
+                How we calculate Hive scores
+              </Link>
+              .
+            </p>
+            <ul className="divide-y rounded-md border bg-card">
+              {entity.drivers.map((d, idx) => (
+                <li
+                  key={`${d.url}-${idx}`}
+                  className="flex items-center justify-between gap-4 p-4 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium truncate">{d.title}</p>
+                    <p className="eyebrow mt-1 text-muted-foreground">
+                      {d.source} · {d.pillar}
+                    </p>
+                  </div>
+                  <a
+                    href={d.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-signal hover:underline"
+                  >
+                    Read <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+              <li className="p-4 text-sm">
+                <p className="font-medium">Hive attention telemetry</p>
+                <p className="eyebrow mt-1 text-muted-foreground">
+                  Google News · YouTube · Wikipedia · Google Search · Hacker News
+                </p>
+              </li>
+            </ul>
+          </section>
+        )}
+      </div>
+    </article>
+  );
+}
