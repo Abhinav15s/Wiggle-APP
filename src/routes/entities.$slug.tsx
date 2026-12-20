@@ -211,14 +211,7 @@ function Profile() {
             <Stat label="Hive pts · 7d" note="Change against a week ago">
               <Delta value={entity.delta7d} className="text-4xl font-normal [&_svg]:size-7" />
             </Stat>
-            <Stat
-              label="Rank"
-              note={
-                entity.sharePct !== null
-                  ? `${entity.sharePct.toFixed(1)}% of ${entities.length} tracked`
-                  : `Of ${entities.length} tracked entities`
-              }
-            >
+            <Stat label="Rank" note={`Of ${entities.length} tracked entities`}>
               #{entity.rank}
             </Stat>
           </div>

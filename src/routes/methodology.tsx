@@ -36,11 +36,6 @@ const METRICS = [
     what: "How many Hive points the score has moved against a week ago.",
     example: "+14",
   },
-  {
-    name: "Mindshare %",
-    what: "Fixed-universe share of tracked attention across all active entities and within each arena (sums to 100%).",
-    example: "18.3%",
-  },
 ];
 
 const STATUSES = [
