@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { z } from "zod";
-import { ARENAS, type EntityType } from "@/data/wiggle";
+import { ARENAS, ENTITY_TYPES, type EntityType } from "@/data/wiggle";
 import { useWiggleData } from "@/lib/wiggle-data";
 import {
   ArenaTag,
@@ -22,12 +22,13 @@ export const Route = createFileRoute("/entities/")({
   }),
   head: () => ({
     meta: [
-      { title: "People & Organisations — Wiggle Room" },
+      { title: "Directory — Wiggle Room" },
       {
         name: "description",
-        content: "Browse every tracked person and organisation by arena, type, and Hive score.",
+        content:
+          "Browse every tracked person, organisation, institution, asset, and topic by arena and Hive score.",
       },
-      { property: "og:title", content: "People & Organisations — Wiggle Room" },
+      { property: "og:title", content: "Directory — Wiggle Room" },
       {
         property: "og:description",
         content: "Browse every tracked person and organisation by arena, type, and Hive score.",
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/entities/")({
   component: Directory,
 });
 
-const TYPES: EntityType[] = ["Person", "Organisation"];
+const TYPES: readonly EntityType[] = ENTITY_TYPES;
 const chip = (on: boolean) =>
   cn(
     "shrink-0 rounded-md border px-3 py-1.5 text-sm transition-colors",
@@ -84,8 +85,8 @@ function Directory() {
     <>
       <PageHeading
         eyebrow="Directory"
-        title="People & Organisations"
-        intro="Every entity in the live tracked universe, with its current Hive attention score and 7-day coverage drivers."
+        title="Tracked Entities"
+        intro="Every person, organisation, institution, asset, and topic in the live tracked universe, with its current Hive Score and 7-day coverage drivers."
       />
       <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
@@ -128,7 +129,7 @@ function Directory() {
               </Link>
             ))}
           </div>
-          <div className="flex gap-1.5 lg:ml-auto" aria-label="Type">
+          <div className="flex gap-1.5 overflow-x-auto lg:ml-auto" aria-label="Type">
             <Link
               to="/entities"
               search={clean({ ...cur, type: undefined })}

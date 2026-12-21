@@ -13,6 +13,8 @@ import { type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { AuthModal } from "@/components/auth-modal";
+import { AuthProvider } from "@/lib/auth";
 import { WatchlistProvider } from "@/lib/watchlist";
 import { WiggleDataProvider } from "@/lib/wiggle-data";
 
@@ -130,17 +132,20 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <WiggleDataProvider>
-        <WatchlistProvider>
-          <div className="flex min-h-screen flex-col">
-            <SiteHeader />
-            <main className="flex-1">
-              <Outlet />
-            </main>
-            <SiteFooter />
-          </div>
-        </WatchlistProvider>
-      </WiggleDataProvider>
+      <AuthProvider>
+        <WiggleDataProvider>
+          <WatchlistProvider>
+            <div className="flex min-h-screen flex-col">
+              <SiteHeader />
+              <main className="flex-1">
+                <Outlet />
+              </main>
+              <SiteFooter />
+            </div>
+            <AuthModal />
+          </WatchlistProvider>
+        </WiggleDataProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

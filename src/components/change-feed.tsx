@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { formatDay, type ChangeEvent } from "@/data/wiggle";
 import { useWiggleData } from "@/lib/wiggle-data";
 import { Delta, EntityAvatar, KindBadge } from "@/components/entity-bits";
+import { SourceLogo } from "@/components/source-logo";
 
 export function ChangeFeed({
   items,
@@ -47,9 +48,9 @@ export function ChangeFeed({
                 )}
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">{e.detail}</p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                <span className="eyebrow mr-1.5">Source</span>
-                {e.source}
+              <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+                <SourceLogo source={e.source} url={e.url} />
+                <span className="font-medium text-foreground/80">{e.source}</span>
               </p>
             </div>
             <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:justify-between">

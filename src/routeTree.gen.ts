@@ -24,7 +24,9 @@ import { Route as EntitiesIndexRouteImport } from './routes/entities.index'
 import { Route as EntitiesSlugRouteImport } from './routes/entities.$slug'
 import { Route as EntitySlugRouteImport } from './routes/entity.$slug'
 import { Route as ApiInternalHiveSnapshotCronRouteImport } from './routes/api/internal/hive-snapshot-cron'
+import { Route as ApiPublicBootstrapRouteImport } from './routes/api/public/bootstrap'
 import { Route as ApiPublicEmbedTopicRouteImport } from './routes/api/public/embed-topic'
+import { Route as ApiPublicEntityDossierRouteImport } from './routes/api/public/entity-dossier'
 import { Route as ApiPublicHiveIndexRouteImport } from './routes/api/public/hive-index'
 import { Route as ApiPublicMarketOddsRouteImport } from './routes/api/public/market-odds'
 import { Route as ApiPublicMarketTickerRouteImport } from './routes/api/public/market-ticker'
@@ -112,9 +114,19 @@ const ApiInternalHiveSnapshotCronRoute =
     path: '/api/internal/hive-snapshot-cron',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicBootstrapRoute = ApiPublicBootstrapRouteImport.update({
+  id: '/api/public/bootstrap',
+  path: '/api/public/bootstrap',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicEmbedTopicRoute = ApiPublicEmbedTopicRouteImport.update({
   id: '/api/public/embed-topic',
   path: '/api/public/embed-topic',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicEntityDossierRoute = ApiPublicEntityDossierRouteImport.update({
+  id: '/api/public/entity-dossier',
+  path: '/api/public/entity-dossier',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHiveIndexRoute = ApiPublicHiveIndexRouteImport.update({
@@ -186,7 +198,9 @@ export interface FileRoutesByFullPath {
   '/entity/$slug': typeof EntitySlugRoute
   '/entities/': typeof EntitiesIndexRoute
   '/api/internal/hive-snapshot-cron': typeof ApiInternalHiveSnapshotCronRoute
+  '/api/public/bootstrap': typeof ApiPublicBootstrapRoute
   '/api/public/embed-topic': typeof ApiPublicEmbedTopicRoute
+  '/api/public/entity-dossier': typeof ApiPublicEntityDossierRoute
   '/api/public/hive-index': typeof ApiPublicHiveIndexRoute
   '/api/public/market-odds': typeof ApiPublicMarketOddsRoute
   '/api/public/market-ticker': typeof ApiPublicMarketTickerRoute
@@ -214,7 +228,9 @@ export interface FileRoutesByTo {
   '/entity/$slug': typeof EntitySlugRoute
   '/entities': typeof EntitiesIndexRoute
   '/api/internal/hive-snapshot-cron': typeof ApiInternalHiveSnapshotCronRoute
+  '/api/public/bootstrap': typeof ApiPublicBootstrapRoute
   '/api/public/embed-topic': typeof ApiPublicEmbedTopicRoute
+  '/api/public/entity-dossier': typeof ApiPublicEntityDossierRoute
   '/api/public/hive-index': typeof ApiPublicHiveIndexRoute
   '/api/public/market-odds': typeof ApiPublicMarketOddsRoute
   '/api/public/market-ticker': typeof ApiPublicMarketTickerRoute
@@ -243,7 +259,9 @@ export interface FileRoutesById {
   '/entity/$slug': typeof EntitySlugRoute
   '/entities/': typeof EntitiesIndexRoute
   '/api/internal/hive-snapshot-cron': typeof ApiInternalHiveSnapshotCronRoute
+  '/api/public/bootstrap': typeof ApiPublicBootstrapRoute
   '/api/public/embed-topic': typeof ApiPublicEmbedTopicRoute
+  '/api/public/entity-dossier': typeof ApiPublicEntityDossierRoute
   '/api/public/hive-index': typeof ApiPublicHiveIndexRoute
   '/api/public/market-odds': typeof ApiPublicMarketOddsRoute
   '/api/public/market-ticker': typeof ApiPublicMarketTickerRoute
@@ -273,7 +291,9 @@ export interface FileRouteTypes {
     | '/entity/$slug'
     | '/entities/'
     | '/api/internal/hive-snapshot-cron'
+    | '/api/public/bootstrap'
     | '/api/public/embed-topic'
+    | '/api/public/entity-dossier'
     | '/api/public/hive-index'
     | '/api/public/market-odds'
     | '/api/public/market-ticker'
@@ -301,7 +321,9 @@ export interface FileRouteTypes {
     | '/entity/$slug'
     | '/entities'
     | '/api/internal/hive-snapshot-cron'
+    | '/api/public/bootstrap'
     | '/api/public/embed-topic'
+    | '/api/public/entity-dossier'
     | '/api/public/hive-index'
     | '/api/public/market-odds'
     | '/api/public/market-ticker'
@@ -329,7 +351,9 @@ export interface FileRouteTypes {
     | '/entity/$slug'
     | '/entities/'
     | '/api/internal/hive-snapshot-cron'
+    | '/api/public/bootstrap'
     | '/api/public/embed-topic'
+    | '/api/public/entity-dossier'
     | '/api/public/hive-index'
     | '/api/public/market-odds'
     | '/api/public/market-ticker'
@@ -358,7 +382,9 @@ export interface RootRouteChildren {
   EntitySlugRoute: typeof EntitySlugRoute
   EntitiesIndexRoute: typeof EntitiesIndexRoute
   ApiInternalHiveSnapshotCronRoute: typeof ApiInternalHiveSnapshotCronRoute
+  ApiPublicBootstrapRoute: typeof ApiPublicBootstrapRoute
   ApiPublicEmbedTopicRoute: typeof ApiPublicEmbedTopicRoute
+  ApiPublicEntityDossierRoute: typeof ApiPublicEntityDossierRoute
   ApiPublicHiveIndexRoute: typeof ApiPublicHiveIndexRoute
   ApiPublicMarketOddsRoute: typeof ApiPublicMarketOddsRoute
   ApiPublicMarketTickerRoute: typeof ApiPublicMarketTickerRoute
@@ -478,11 +504,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiInternalHiveSnapshotCronRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/bootstrap': {
+      id: '/api/public/bootstrap'
+      path: '/api/public/bootstrap'
+      fullPath: '/api/public/bootstrap'
+      preLoaderRoute: typeof ApiPublicBootstrapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/embed-topic': {
       id: '/api/public/embed-topic'
       path: '/api/public/embed-topic'
       fullPath: '/api/public/embed-topic'
       preLoaderRoute: typeof ApiPublicEmbedTopicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/entity-dossier': {
+      id: '/api/public/entity-dossier'
+      path: '/api/public/entity-dossier'
+      fullPath: '/api/public/entity-dossier'
+      preLoaderRoute: typeof ApiPublicEntityDossierRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hive-index': {
@@ -574,7 +614,9 @@ const rootRouteChildren: RootRouteChildren = {
   EntitySlugRoute: EntitySlugRoute,
   EntitiesIndexRoute: EntitiesIndexRoute,
   ApiInternalHiveSnapshotCronRoute: ApiInternalHiveSnapshotCronRoute,
+  ApiPublicBootstrapRoute: ApiPublicBootstrapRoute,
   ApiPublicEmbedTopicRoute: ApiPublicEmbedTopicRoute,
+  ApiPublicEntityDossierRoute: ApiPublicEntityDossierRoute,
   ApiPublicHiveIndexRoute: ApiPublicHiveIndexRoute,
   ApiPublicMarketOddsRoute: ApiPublicMarketOddsRoute,
   ApiPublicMarketTickerRoute: ApiPublicMarketTickerRoute,

@@ -1,9 +1,16 @@
-// @ts-expect-error untyped JS seed fixture
-import { CURATED_ENTITIES } from "@/wiggle/utils/signals/entitiesSeedData";
+import { CURATED_ENTITIES, type SeedEntity } from "@/data/entities-seed";
 
 export const ARENAS = ["Politics", "Tech & AI", "Culture", "Economics", "Crypto"] as const;
 export type Arena = (typeof ARENAS)[number];
-export type EntityType = "Person" | "Organisation";
+export const ENTITY_TYPES = [
+  "Person",
+  "Organisation",
+  "Institution",
+  "Asset",
+  "Topic",
+  "Event",
+] as const;
+export type EntityType = (typeof ENTITY_TYPES)[number];
 export type Status = "Verified" | "Reported" | "Inferred";
 export const REL_TYPES = ["Role", "Ownership", "Funding", "Collaboration", "Coverage"] as const;
 export type RelType = (typeof REL_TYPES)[number];
@@ -65,6 +72,7 @@ export interface ExternalIds {
   coingecko_id?: string | undefined;
   parliament_id?: string | undefined;
   ticker?: string | undefined;
+  legacy_slug?: string | undefined;
 }
 
 export interface WikidataProfile {
@@ -167,67 +175,65 @@ export function toRawArena(arena: Arena): string {
   return "tech";
 }
 
-export function normalizeEntityType(raw?: string | null): EntityType {
-  return String(raw || "").toLowerCase() === "person" ? "Person" : "Organisation";
+const KNOWN_INSTITUTIONS =
+  /\b(federal reserve|european central bank|us treasury|european union|nato|uk parliament|united nations|us congress|us supreme court|white house|nba|nfl)\b/i;
+
+export function normalizeEntityType(raw?: string | null, name?: string | null): EntityType {
+  const key = String(raw || "")
+    .trim()
+    .toLowerCase();
+  if (key === "person") return "Person";
+  if (key === "institution") return "Institution";
+  if (key === "asset") return "Asset";
+  if (key === "event") return "Event";
+  if (key === "topic") {
+    if (name && KNOWN_INSTITUTIONS.test(name)) return "Institution";
+    return "Topic";
+  }
+  return "Organisation";
 }
 
-type SeedEntity = {
-  id: string;
-  slug: string;
-  name: string;
-  type?: string;
-  arena?: string;
-  ticker?: string;
-  wikipediaArticle?: string;
-  wikipediaUrl?: string;
-  aliases?: string[];
-  description?: string;
-  tags?: string[];
-};
-
-export const INITIAL_REAL_ENTITIES: Entity[] = (CURATED_ENTITIES as SeedEntity[]).map(
-  (item, index) => {
-    const arena = normalizeArena(item.arena);
-    const type = normalizeEntityType(item.type);
-    const tags = Array.isArray(item.tags) ? item.tags : [];
-    const facts: string[] = [];
-    if (item.ticker) facts.push(`Ticker: ${item.ticker}`);
-    if (tags.length > 0) facts.push(`Focus: ${tags.join(", ")}`);
-    if (item.wikipediaUrl) facts.push(`Reference: ${item.wikipediaUrl}`);
-    return {
-      id: item.id,
-      slug: item.slug,
-      name: item.name,
-      type,
-      arena,
-      rawArena: item.arena || "tech",
-      role: tags.slice(0, 2).join(" · ") || type,
-      description: item.description || "",
-      hive: 0,
-      delta7d: 0,
-      sharePct: null,
-      shareArenaPct: null,
-      shareArenaDelta7d: null,
-      shareHistory: undefined,
-      rank: index + 1,
-      rankArena: null,
-      pillars: { news: null, youtube: null, wikipedia: null, search: null, discussion: null },
-      influence: { institutional: null, financial: null, media: null, cultural: null },
-      facts,
-      why: item.description || "Awaiting live 7-day coverage drivers.",
-      history: [],
-      historySource: "modelled",
-      drivers: [],
-      wikipediaArticle: item.wikipediaArticle,
-      wikipediaUrl: item.wikipediaUrl,
-      aliases: item.aliases,
-      tags,
-      snapshotAt: null,
-      updatedAt: null,
-      polymarket: null,
-    };
-  },
-);
+export const INITIAL_REAL_ENTITIES: Entity[] = CURATED_ENTITIES.map((item, index) => {
+  const arena = normalizeArena(item.arena);
+  const type = normalizeEntityType(item.type, item.name);
+  const tags = Array.isArray(item.tags) ? item.tags : [];
+  const facts: string[] = [];
+  if (item.ticker) facts.push(`Ticker: ${item.ticker}`);
+  if (tags.length > 0) facts.push(`Focus: ${tags.join(", ")}`);
+  if (item.wikipediaUrl) facts.push(`Reference: ${item.wikipediaUrl}`);
+  return {
+    id: item.id,
+    slug: item.slug,
+    name: item.name,
+    type,
+    arena,
+    rawArena: item.arena || "tech",
+    role: tags.slice(0, 2).join(" · ") || type,
+    description: item.description || "",
+    hive: 0,
+    delta7d: 0,
+    sharePct: null,
+    shareArenaPct: null,
+    shareArenaDelta7d: null,
+    shareHistory: undefined,
+    rank: index + 1,
+    rankArena: null,
+    pillars: { news: null, youtube: null, wikipedia: null, search: null, discussion: null },
+    influence: { institutional: null, financial: null, media: null, cultural: null },
+    facts,
+    why: item.description || "Awaiting live 7-day coverage drivers.",
+    history: [],
+    historySource: "modelled",
+    drivers: [],
+    wikipediaArticle: item.wikipediaArticle,
+    wikipediaUrl: item.wikipediaUrl,
+    aliases: item.aliases,
+    tags,
+    snapshotAt: null,
+    updatedAt: null,
+    polymarket: null,
+  };
+});
 
 export const entities: Entity[] = INITIAL_REAL_ENTITIES;
 export const relationships: Relationship[] = [];

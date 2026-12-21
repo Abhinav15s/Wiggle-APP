@@ -6,12 +6,14 @@ import {
   PILLAR_LABELS,
   getEntity as getSeedEntity,
   hiveLevel,
+  type PolymarketOdds,
   type WikidataProfile,
 } from "@/data/wiggle";
-import { fetchEntityWikidata } from "@/lib/wikidata";
-import { fetchWikipediaSummary, type WikipediaSummary } from "@/lib/wikipedia";
+import { fetchEntityDossier } from "@/lib/dossier";
+import type { WikipediaSummary } from "@/lib/wikipedia";
 import { useWiggleData } from "@/lib/wiggle-data";
 import { ArenaTag, Delta, EntityAvatar, WatchButton } from "@/components/entity-bits";
+import { SourceLogo } from "@/components/source-logo";
 import { AttentionChart } from "@/components/attention-chart";
 import { ChangeFeed } from "@/components/change-feed";
 import { cn } from "@/lib/utils";
@@ -97,32 +99,27 @@ function Profile() {
   const entity = getEntity(slug);
   const [wikidata, setWikidata] = useState<WikidataProfile | null>(null);
   const [wikiSummary, setWikiSummary] = useState<WikipediaSummary | null>(null);
+  const [dossierMarket, setDossierMarket] = useState<PolymarketOdds | null>(null);
   const [historyMetric, setHistoryMetric] = useState<"hive" | "share">("hive");
 
   useEffect(() => {
     let alive = true;
     setWikidata(null);
     setWikiSummary(null);
+    setDossierMarket(null);
     if (!entity) return;
 
-    void fetchWikipediaSummary(entity).then((summary) => {
-      if (alive && summary) setWikiSummary(summary);
-    });
-
-    void fetchEntityWikidata(entity).then((profile) => {
+    void fetchEntityDossier(entity).then((dossier) => {
       if (!alive) return;
-      setWikidata(profile);
-      if (profile?.wikipediaTitle) {
-        void fetchWikipediaSummary(entity, profile.wikipediaTitle).then((summary) => {
-          if (alive && summary) setWikiSummary(summary);
-        });
-      }
+      setWikidata(dossier.wikidata);
+      setWikiSummary(dossier.wikipedia);
+      setDossierMarket(dossier.polymarket);
     });
 
     return () => {
       alive = false;
     };
-  }, [entity?.slug, entity?.wikidataQid, entity?.wikipediaArticle, entity?.wikipediaUrl]);
+  }, [entity?.slug, entity?.wikidataQid, entity?.wikipediaArticle, entity?.name]);
 
   if (!entity) {
     return (
@@ -149,7 +146,7 @@ function Profile() {
         <div className="mx-auto max-w-7xl px-4 pb-6 pt-6 sm:px-6 sm:pb-8 sm:pt-10">
           <nav className="eyebrow text-muted-foreground" aria-label="Breadcrumb">
             <Link to="/entities" className="hover:text-foreground">
-              People &amp; Organisations
+              Directory
             </Link>{" "}
             /{" "}
             <Link to="/" search={{ arena: entity.arena }} className="hover:text-foreground">
@@ -240,7 +237,7 @@ function Profile() {
           </p>
         </div>
         <div
-          className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6"
+          className="mx-auto -mb-px flex max-w-7xl gap-1 overflow-x-auto overflow-y-hidden px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6"
           role="tablist"
           aria-label="Profile sections"
         >
@@ -254,7 +251,7 @@ function Profile() {
               role="tab"
               aria-selected={tab === t.id}
               className={cn(
-                "-mb-px shrink-0 border-b-2 px-3 py-3 text-sm transition-colors",
+                "shrink-0 border-b-2 px-3 py-3 text-sm transition-colors",
                 tab === t.id
                   ? "border-signal font-medium text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground",
@@ -341,9 +338,17 @@ function Profile() {
                   {historyMetric === "share" &&
                   entity.shareHistory &&
                   entity.shareHistory.length >= 2 ? (
-                    <AttentionChart data={entity.shareHistory} />
+                    <AttentionChart
+                      data={entity.shareHistory}
+                      metricLabel="Attention Share"
+                      unitSuffix="%"
+                    />
                   ) : entity.history.length >= 2 ? (
-                    <AttentionChart data={entity.history} />
+                    <AttentionChart
+                      data={entity.history}
+                      metricLabel="Hive Score"
+                      unitSuffix="/ 100"
+                    />
                   ) : (
                     <p className="py-12 text-center text-sm text-muted-foreground">
                       {loading ? "Loading live history…" : "No daily history points recorded yet."}
@@ -374,55 +379,60 @@ function Profile() {
                   ))}
                 </div>
               </section>
-              {entity.polymarket && (
-                <section aria-labelledby="polymarket-heading">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h2 id="polymarket-heading" className="font-display text-3xl">
-                      Market odds
-                    </h2>
-                    <span className="eyebrow text-muted-foreground">
-                      {entity.polymarket.source}
-                    </span>
-                  </div>
-                  <p className="mb-4 text-sm text-muted-foreground">
-                    External prediction market pricing, separate from Hive attention.
-                  </p>
-                  <div className="rounded-md border bg-card p-5">
-                    <p className="text-sm font-medium leading-snug">{entity.polymarket.question}</p>
-                    <div className="mt-4 flex items-baseline justify-between gap-3 border-t pt-4">
-                      <div>
-                        <span className="eyebrow block text-muted-foreground">
-                          Implied probability
-                        </span>
-                        <span className="font-display text-4xl num text-signal">
-                          {entity.polymarket.probability}%
-                        </span>
-                      </div>
-                      <div className="text-right">
-                        <span className="eyebrow block text-muted-foreground">24h volume</span>
-                        <span className="text-sm font-medium num">
-                          {entity.polymarket.volume24h >= 1_000_000
-                            ? `$${(entity.polymarket.volume24h / 1_000_000).toFixed(1)}M`
-                            : entity.polymarket.volume24h >= 1_000
-                              ? `$${Math.round(entity.polymarket.volume24h / 1_000)}k`
-                              : `$${entity.polymarket.volume24h}`}
-                        </span>
-                      </div>
+              {(() => {
+                const pm = dossierMarket ?? entity.polymarket;
+                if (!pm) return null;
+                return (
+                  <section aria-labelledby="polymarket-heading">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h2 id="polymarket-heading" className="font-display text-3xl">
+                        Market odds
+                      </h2>
+                      <span className="eyebrow inline-flex items-center gap-1.5 text-muted-foreground">
+                        <SourceLogo source={pm.source} url={pm.url} />
+                        {pm.source}
+                      </span>
                     </div>
-                    {entity.polymarket.url && (
-                      <a
-                        href={entity.polymarket.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-signal hover:underline"
-                      >
-                        View on {entity.polymarket.source}
-                        <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                      </a>
-                    )}
-                  </div>
-                </section>
-              )}
+                    <p className="mb-4 text-sm text-muted-foreground">
+                      External prediction market pricing, separate from Hive attention.
+                    </p>
+                    <div className="rounded-md border bg-card p-5">
+                      <p className="text-sm font-medium leading-snug">{pm.question}</p>
+                      <div className="mt-4 flex items-baseline justify-between gap-3 border-t pt-4">
+                        <div>
+                          <span className="eyebrow block text-muted-foreground">
+                            Implied probability
+                          </span>
+                          <span className="font-display text-4xl num text-signal">
+                            {pm.probability}%
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <span className="eyebrow block text-muted-foreground">24h volume</span>
+                          <span className="text-sm font-medium num">
+                            {pm.volume24h >= 1_000_000
+                              ? `$${(pm.volume24h / 1_000_000).toFixed(1)}M`
+                              : pm.volume24h >= 1_000
+                                ? `$${Math.round(pm.volume24h / 1_000)}k`
+                                : `$${pm.volume24h}`}
+                          </span>
+                        </div>
+                      </div>
+                      {pm.url && (
+                        <a
+                          href={pm.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-signal hover:underline"
+                        >
+                          View on {pm.source}
+                          <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </section>
+                );
+              })()}
               {(wikidata || entity.facts.length > 0) &&
                 (() => {
                   const structuredFacts: Array<{ label: string; value: string }> = [];
@@ -552,11 +562,14 @@ function Profile() {
                   key={`${d.url}-${idx}`}
                   className="flex items-center justify-between gap-4 p-4 text-sm"
                 >
-                  <div className="min-w-0">
-                    <p className="font-medium truncate">{d.title}</p>
-                    <p className="eyebrow mt-1 text-muted-foreground">
-                      {d.source} · {d.pillar}
-                    </p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <SourceLogo source={d.source} url={d.url} size="md" />
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{d.title}</p>
+                      <p className="eyebrow mt-1 text-muted-foreground">
+                        {d.source} · {d.pillar}
+                      </p>
+                    </div>
                   </div>
                   <a
                     href={d.url}

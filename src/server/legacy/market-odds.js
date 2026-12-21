@@ -268,6 +268,13 @@ async function resolveQueryMarket(rawQuery, pool, includeMomentum) {
   return payload;
 }
 
+export async function resolveSingleMarketOdds(rawQuery) {
+  const q = String(rawQuery || "").trim();
+  if (!q) return null;
+  const pool = await fetchTopPolymarketPool();
+  return resolveQueryMarket(q, pool, false);
+}
+
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed. Use GET." });

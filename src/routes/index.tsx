@@ -201,70 +201,153 @@ function Discover() {
     ...ARENAS.map((a) => ({ label: a, value: a })),
   ];
 
+  const topLead = list[0];
+  const topRiser = risers[0];
+  const topFaller = fallers[0];
+  const editionDate = new Intl.DateTimeFormat("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date());
+
   return (
     <>
-      <section className="bg-primary text-primary-foreground">
-        <div className="mx-auto max-w-7xl px-4 pb-10 pt-12 sm:px-6 sm:pb-12 sm:pt-16">
-          <p className="eyebrow text-signal">
-            {isLive ? "Live intelligence" : "Public intelligence"} · {UNIVERSE_LABEL}
-          </p>
-          <h1 className="mt-4 max-w-4xl font-display text-5xl leading-[0.95] sm:text-7xl lg:text-8xl">
-            Understand who's <em className="text-signal">shaping</em> the world.
-          </h1>
-          <p className="mt-5 max-w-2xl text-base sm:text-lg text-primary-foreground/70">
-            Profiles, live attention scores, and 7-day coverage drivers for the people, companies,
-            and topics shaping politics, tech, economics, culture, and crypto.
-          </p>
-          <div className="mt-8 max-w-3xl">
-            <EntitySearch />
+      <section className="border-b bg-background">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 py-2.5 text-xs text-muted-foreground">
+            <span>{editionDate}</span>
+            <span className="num inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="inline-flex items-center gap-1.5 text-foreground">
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    isLive ? "bg-up" : loading ? "bg-signal" : "bg-muted-foreground",
+                  )}
+                />
+                {isLive ? "Live desk" : "Tracked desk"}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{entities.length} entities</span>
+              <span aria-hidden="true">·</span>
+              <span>{events.length} sources (7d)</span>
+              <span aria-hidden="true">·</span>
+              <span>{snapshotLabel}</span>
+            </span>
           </div>
-          <dl className="num mt-8 flex flex-wrap gap-x-10 gap-y-4 border-t border-primary-foreground/15 pt-6 text-sm text-primary-foreground/70">
+
+          <div className="grid gap-8 py-8 sm:py-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end">
             <div>
-              <dt className="eyebrow">Tracked entities</dt>
-              <dd className="mt-1 text-2xl text-primary-foreground">{entities.length}</dd>
+              <p className="eyebrow text-signal">
+                {active ? `${active} Desk` : "Public Attention Index"}
+              </p>
+              <h1 className="mt-2 max-w-2xl font-display text-4xl leading-[1.02] tracking-tight sm:text-6xl">
+                What the internet is paying attention to.
+              </h1>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+                People, companies, and institutions scored 0–100 across newsrooms, YouTube,
+                Wikipedia readership, search, and technical discussion.
+              </p>
+              <div className="mt-5 sm:hidden">
+                <EntitySearch />
+              </div>
             </div>
-            <div>
-              <dt className="eyebrow">Active arenas</dt>
-              <dd className="mt-1 text-2xl text-primary-foreground">{ARENAS.length}</dd>
+
+            <div className="lg:border-l lg:pl-8">
+              <p className="eyebrow mb-2 text-muted-foreground">Today&apos;s desk</p>
+              <dl className="divide-y border-y text-sm">
+                {topLead && (
+                  <div className="flex items-center justify-between gap-3 py-2.5">
+                    <dt className="text-xs text-muted-foreground">Most attention</dt>
+                    <dd className="flex min-w-0 items-center gap-2.5">
+                      <Link
+                        to="/entities/$slug"
+                        params={{ slug: topLead.slug }}
+                        className="flex min-w-0 items-center gap-2 font-medium hover:underline hover:underline-offset-4"
+                      >
+                        <EntityAvatar entity={topLead} size="sm" />
+                        <span className="truncate">{topLead.name}</span>
+                      </Link>
+                      <span className="num text-xs font-semibold text-signal">
+                        Hive {topLead.hive}
+                      </span>
+                    </dd>
+                  </div>
+                )}
+                {topRiser && (
+                  <div className="flex items-center justify-between gap-3 py-2.5">
+                    <dt className="text-xs text-muted-foreground">Fastest rise · 7d</dt>
+                    <dd className="flex min-w-0 items-center gap-2.5">
+                      <Link
+                        to="/entities/$slug"
+                        params={{ slug: topRiser.slug }}
+                        className="flex min-w-0 items-center gap-2 font-medium hover:underline hover:underline-offset-4"
+                      >
+                        <EntityAvatar entity={topRiser} size="sm" />
+                        <span className="truncate">{topRiser.name}</span>
+                      </Link>
+                      <Delta value={topRiser.delta7d} />
+                    </dd>
+                  </div>
+                )}
+                {(topFaller ?? list[1]) &&
+                  (() => {
+                    const row = topFaller ?? list[1]!;
+                    return (
+                      <div className="flex items-center justify-between gap-3 py-2.5">
+                        <dt className="text-xs text-muted-foreground">
+                          {topFaller ? "Cooling off · 7d" : "Runner-up"}
+                        </dt>
+                        <dd className="flex min-w-0 items-center gap-2.5">
+                          <Link
+                            to="/entities/$slug"
+                            params={{ slug: row.slug }}
+                            className="flex min-w-0 items-center gap-2 font-medium hover:underline hover:underline-offset-4"
+                          >
+                            <EntityAvatar entity={row} size="sm" />
+                            <span className="truncate">{row.name}</span>
+                          </Link>
+                          {topFaller ? (
+                            <Delta value={row.delta7d} />
+                          ) : (
+                            <span className="num text-xs font-semibold text-signal">
+                              Hive {row.hive}
+                            </span>
+                          )}
+                        </dd>
+                      </div>
+                    );
+                  })()}
+              </dl>
             </div>
-            <div>
-              <dt className="eyebrow">7-day drivers</dt>
-              <dd className="mt-1 text-2xl text-primary-foreground">{events.length}</dd>
-            </div>
-            <div>
-              <dt className="eyebrow">Latest snapshot</dt>
-              <dd className="mt-1 text-2xl text-primary-foreground">{snapshotLabel}</dd>
-            </div>
-          </dl>
+          </div>
+
+          <div
+            className="-mb-px flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            role="tablist"
+            aria-label="Arena"
+          >
+            {tabs.map((t) => (
+              <Link
+                key={t.label}
+                to="/"
+                search={t.value ? { arena: t.value } : {}}
+                role="tab"
+                aria-selected={active === t.value}
+                resetScroll={false}
+                className={cn(
+                  "shrink-0 border-b-2 px-3 py-2.5 text-sm transition-colors",
+                  active === t.value
+                    ? "border-signal font-medium text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t.label}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
-
-      <div className="sticky top-[53px] z-30 border-b bg-background/95 backdrop-blur-md md:top-[57px]">
-        <div
-          className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 sm:px-6"
-          role="tablist"
-          aria-label="Arena"
-        >
-          {tabs.map((t) => (
-            <Link
-              key={t.label}
-              to="/"
-              search={t.value ? { arena: t.value } : {}}
-              role="tab"
-              aria-selected={active === t.value}
-              resetScroll={false}
-              className={cn(
-                "shrink-0 rounded-md px-3 py-1.5 text-sm transition-colors",
-                active === t.value
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
-              )}
-            >
-              {t.label}
-            </Link>
-          ))}
-        </div>
-      </div>
 
       <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-16">
