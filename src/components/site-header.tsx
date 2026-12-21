@@ -15,17 +15,35 @@ const NAV = [
 export function Wordmark() {
   return (
     <span className="flex items-center gap-2">
-      <svg viewBox="0 0 64 64" className="size-5 shrink-0" aria-hidden="true">
-        <rect width="64" height="64" rx="10" className="fill-primary" />
-        <path
-          d="M10 38c6 0 6-14 12-14s6 18 12 18 6-22 12-22 4 10 8 10"
-          fill="none"
-          strokeWidth="5"
-          strokeLinecap="round"
-          className="stroke-signal"
-        />
+      <svg viewBox="90 100 480 460" className="size-7 shrink-0" aria-hidden="true">
+        <g transform="translate(330, 330) rotate(-12) translate(-330, -330)">
+          <path
+            d="M 130 195 C 205 125, 270 125, 330 195 C 390 265, 455 265, 530 195"
+            fill="none"
+            strokeWidth="58"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="stroke-signal"
+          />
+          <path
+            d="M 130 330 C 205 260, 270 260, 330 330 C 390 400, 455 400, 530 330"
+            fill="none"
+            strokeWidth="58"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="stroke-signal"
+          />
+          <path
+            d="M 130 465 C 205 395, 270 395, 330 465 C 390 535, 455 535, 530 465"
+            fill="none"
+            strokeWidth="58"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="stroke-signal"
+          />
+        </g>
       </svg>
-      <span className="font-display text-2xl leading-none tracking-tight">Wiggle Room</span>
+      <span className="font-display text-[1.7rem] leading-none tracking-tight">Wiggle Room</span>
     </span>
   );
 }

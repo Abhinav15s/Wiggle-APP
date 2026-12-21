@@ -5,10 +5,10 @@ export const Route = createFileRoute("/api/public/entity-dossier")({
     handlers: {
       GET: async ({ request }) => {
         const url = new URL(request.url);
-        const slug = url.searchParams.get("slug") || "";
-        const qid = url.searchParams.get("qid");
-        const wikipedia = url.searchParams.get("wikipedia");
-        const name = url.searchParams.get("name");
+        const slug = (url.searchParams.get("slug") || "").trim().slice(0, 120);
+        const qid = url.searchParams.get("qid")?.trim().slice(0, 32) ?? null;
+        const wikipedia = url.searchParams.get("wikipedia")?.trim().slice(0, 160) ?? null;
+        const name = url.searchParams.get("name")?.trim().slice(0, 120) ?? null;
 
         if (!slug) {
           return Response.json(

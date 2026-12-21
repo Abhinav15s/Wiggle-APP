@@ -12,7 +12,7 @@ export const Route = createFileRoute("/api/public/hive-index")({
         } catch {
           return Response.json({ error: "Invalid request body." }, { status: 400 });
         }
-        const raw = Array.isArray(body.topics) ? body.topics : [];
+        const raw = Array.isArray(body.topics) ? body.topics.slice(0, 60) : [];
         const entries = raw
           .filter((item) => typeof item?.id === "string" && typeof item?.topic === "string")
           .map((item) => ({
@@ -41,8 +41,8 @@ export const Route = createFileRoute("/api/public/hive-index")({
       },
       GET: async ({ request }) => {
         const url = new URL(request.url);
-        const topic = url.searchParams.get("topic")?.trim();
-        const wiki = url.searchParams.get("wiki")?.trim() || undefined;
+        const topic = url.searchParams.get("topic")?.trim().slice(0, 80);
+        const wiki = url.searchParams.get("wiki")?.trim().slice(0, 120) || undefined;
         if (!topic) {
           return Response.json({ error: "Missing ?topic= parameter." }, { status: 400 });
         }

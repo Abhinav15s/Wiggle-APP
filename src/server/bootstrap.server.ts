@@ -271,7 +271,10 @@ async function computeBootstrapPayload(): Promise<BootstrapPayload> {
 
 export async function getBootstrapPayload(forceRefresh = false): Promise<BootstrapPayload> {
   const now = Date.now();
-  if (!forceRefresh && bootstrapCache) {
+  const canForce =
+    forceRefresh && (!bootstrapCache || now - bootstrapCache.timestamp >= BOOTSTRAP_TTL_MS);
+
+  if (!canForce && bootstrapCache) {
     if (now - bootstrapCache.timestamp < BOOTSTRAP_TTL_MS) {
       return bootstrapCache.payload;
     }
