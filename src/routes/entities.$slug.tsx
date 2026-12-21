@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight, Share2 } from "lucide-react";
+import { ArrowUpRight, Check, Share2 } from "lucide-react";
 import { z } from "zod";
 import {
   PILLAR_LABELS,
@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "changes", label: "What's changing" },
+  { id: "connections", label: "Connections" },
   { id: "sources", label: "Sources" },
 ] as const;
 
@@ -101,6 +102,7 @@ function Profile() {
   const [wikiSummary, setWikiSummary] = useState<WikipediaSummary | null>(null);
   const [dossierMarket, setDossierMarket] = useState<PolymarketOdds | null>(null);
   const [historyMetric, setHistoryMetric] = useState<"hive" | "share">("hive");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -194,15 +196,44 @@ function Profile() {
               <p className="mt-1 text-lg">{entity.role}</p>
               <p className="mt-3 max-w-2xl text-muted-foreground">{entity.description}</p>
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div className="flex shrink-0 flex-wrap gap-2">
               <WatchButton slug={entity.slug} name={entity.name} />
-              <Link
-                to="/connections"
-                search={{ focus: entity.slug }}
-                className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground hover:opacity-90"
+              <button
+                type="button"
+                onClick={async () => {
+                  const url = window.location.href;
+                  if (navigator.share) {
+                    try {
+                      await navigator.share({
+                        title: `${entity.name} — Wiggle Room`,
+                        text: `${entity.name}: Hive Score ${entity.hive}/100`,
+                        url,
+                      });
+                      return;
+                    } catch {
+                      // Fall back to clipboard copy if share sheet dismissed or unavailable
+                    }
+                  }
+                  try {
+                    await navigator.clipboard.writeText(url);
+                    setCopied(true);
+                    window.setTimeout(() => setCopied(false), 2000);
+                  } catch {
+                    // ignore clipboard errors
+                  }
+                }}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground transition-opacity hover:opacity-90"
               >
-                <Share2 className="size-4" aria-hidden="true" /> Show network
-              </Link>
+                {copied ? (
+                  <>
+                    <Check className="size-4" aria-hidden="true" /> Copied
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="size-4" aria-hidden="true" /> Share
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
@@ -494,7 +525,13 @@ function Profile() {
                 <section>
                   <div className="mb-4 flex items-baseline justify-between gap-2">
                     <h2 className="font-display text-3xl">Related</h2>
-                    <span className="eyebrow text-muted-foreground">Wikidata</span>
+                    <Link
+                      to="/connections"
+                      search={{ focus: entity.slug }}
+                      className="text-xs font-medium text-signal hover:underline"
+                    >
+                      All connections →
+                    </Link>
                   </div>
                   <ul className="divide-y rounded-md border bg-card text-sm">
                     {wikidata.relatedEntities.map((rel) => {
@@ -545,6 +582,153 @@ function Profile() {
             <ChangeFeed items={changes} showEntity={false} />
           </section>
         )}
+
+        {tab === "connections" &&
+          (() => {
+            const focusTerms = [entity.name, ...(entity.aliases || [])]
+              .map((t) => t.trim().toLowerCase())
+              .filter((t) => t.length >= 3);
+            const coMentioned = entities.filter((other) => {
+              if (other.slug === entity.slug) return false;
+              const otherTerms = [other.name, ...(other.aliases || [])]
+                .map((t) => t.trim().toLowerCase())
+                .filter((t) => t.length >= 3);
+              const inMine = (entity.drivers || []).some((d) =>
+                otherTerms.some((t) => d.title.toLowerCase().includes(t)),
+              );
+              const inTheirs = (other.drivers || []).some((d) =>
+                focusTerms.some((t) => d.title.toLowerCase().includes(t)),
+              );
+              return inMine || inTheirs;
+            });
+            const arenaPeers = entities
+              .filter((other) => other.slug !== entity.slug && other.arena === entity.arena)
+              .slice(0, 6);
+
+            return (
+              <section className="space-y-8">
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-3xl">Connections</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Wikidata structure, 7-day coverage co-mentions, and {entity.arena} peers.
+                    </p>
+                  </div>
+                  <Link
+                    to="/connections"
+                    search={{ focus: entity.slug }}
+                    className="rounded-md border bg-card px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent"
+                  >
+                    Open full ledger →
+                  </Link>
+                </div>
+
+                {wikidata?.relatedEntities && wikidata.relatedEntities.length > 0 && (
+                  <div>
+                    <h3 className="eyebrow mb-3 text-muted-foreground">
+                      Direct structure · Wikidata
+                    </h3>
+                    <ul className="divide-y rounded-md border bg-card text-sm">
+                      {wikidata.relatedEntities.map((rel) => {
+                        const matched = entities.find(
+                          (e) =>
+                            e.slug !== entity.slug &&
+                            (e.name.toLowerCase() === rel.label.toLowerCase() ||
+                              (e.wikidataQid && e.wikidataQid === rel.qid)),
+                        );
+                        return (
+                          <li
+                            key={`${rel.qid}-${rel.relation}`}
+                            className="flex items-center justify-between gap-3 px-4 py-3"
+                          >
+                            <span className="eyebrow text-muted-foreground">{rel.relation}</span>
+                            {matched ? (
+                              <Link
+                                to="/entities/$slug"
+                                params={{ slug: matched.slug }}
+                                className="flex items-center gap-2 font-medium text-signal hover:underline"
+                              >
+                                <EntityAvatar entity={matched} size="sm" />
+                                <span>{matched.name}</span>
+                              </Link>
+                            ) : (
+                              <a
+                                href={`https://www.wikidata.org/wiki/${rel.qid}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 font-medium hover:underline"
+                              >
+                                {rel.label}
+                                <ArrowUpRight
+                                  className="size-3.5 text-muted-foreground"
+                                  aria-hidden="true"
+                                />
+                              </a>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+
+                {coMentioned.length > 0 && (
+                  <div>
+                    <h3 className="eyebrow mb-3 text-muted-foreground">
+                      Co-mentioned in 7-day coverage
+                    </h3>
+                    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {coMentioned.map((other) => (
+                        <li key={other.slug}>
+                          <Link
+                            to="/entities/$slug"
+                            params={{ slug: other.slug }}
+                            className="flex items-center justify-between gap-3 rounded-md border bg-card p-3.5 text-sm transition-colors hover:border-foreground"
+                          >
+                            <span className="flex min-w-0 items-center gap-2.5">
+                              <EntityAvatar entity={other} size="sm" />
+                              <span className="truncate font-medium">{other.name}</span>
+                            </span>
+                            <span className="num text-xs font-semibold text-signal">
+                              Hive {other.hive}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div>
+                  <h3 className="eyebrow mb-3 text-muted-foreground">{entity.arena} peers</h3>
+                  <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {arenaPeers.map((other) => (
+                      <li key={other.slug}>
+                        <Link
+                          to="/entities/$slug"
+                          params={{ slug: other.slug }}
+                          className="flex items-center justify-between gap-3 rounded-md border bg-card p-3.5 text-sm transition-colors hover:border-foreground"
+                        >
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <EntityAvatar entity={other} size="sm" />
+                            <span className="min-w-0">
+                              <span className="block truncate font-medium">{other.name}</span>
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {other.role}
+                              </span>
+                            </span>
+                          </span>
+                          <span className="num shrink-0 text-xs font-semibold text-signal">
+                            {other.hive}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </section>
+            );
+          })()}
 
         {tab === "sources" && (
           <section className="max-w-3xl">

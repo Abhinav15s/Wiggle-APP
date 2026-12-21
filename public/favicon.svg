@@ -1,13 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- Hard Shadow with Soft Rounded Edges -->
-  <rect x="7" y="7" width="52" height="52" rx="12" fill="#000000" />
-  <!-- Yellow Soft Squircle Container -->
-  <rect x="4" y="4" width="52" height="52" rx="12" fill="#FACC15" stroke="#000000" stroke-width="2.5" />
-  
-  <!-- 3 Bold Wiggle Waves (-12 deg tilt) -->
-  <g transform="translate(30, 30) rotate(-12) translate(-30, -30)">
-    <path d="M 11 17.5 C 18 11, 24 11, 30 17.5 C 36 24, 42 24, 49 17.5" fill="none" stroke="#000000" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
-    <path d="M 11 30 C 18 23.5, 24 23.5, 30 30 C 36 36.5, 42 36.5, 49 30" fill="none" stroke="#000000" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
-    <path d="M 11 42.5 C 18 36, 24 36, 30 42.5 C 36 49, 42 49, 49 42.5" fill="none" stroke="#000000" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="90 100 480 460" width="64" height="64">
+  <g transform="translate(330, 330) rotate(-12) translate(-330, -330)">
+    <path
+      d="M 130 195 C 205 125, 270 125, 330 195 C 390 265, 455 265, 530 195"
+      fill="none"
+      stroke="#e64a19"
+      stroke-width="58"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M 130 330 C 205 260, 270 260, 330 330 C 390 400, 455 400, 530 330"
+      fill="none"
+      stroke="#e64a19"
+      stroke-width="58"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M 130 465 C 205 395, 270 395, 330 465 C 390 535, 455 535, 530 465"
+      fill="none"
+      stroke="#e64a19"
+      stroke-width="58"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
   </g>
 </svg>
