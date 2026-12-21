@@ -446,6 +446,26 @@ export function buildDisambiguatedQuery(
   return negatives.length > 0 ? `${primaryClause} ${negatives.join(" ")}` : primaryClause;
 }
 
+const BENCHMARK_TOPIC_PATTERN = /\b(s&p\s*500|nasdaq|gold|crude\s*oil|dollar\s*index)\b/i;
+const INDEX_CHURN_NOISE_PATTERN =
+  /\(\s*(nyse|nasdaq|tsx|asx|lse|otc)\s*:|\b(dropped from|added to|removed from|replaces .+ in|mining\.com\.au|why unhedged)\b/i;
+
+export function isRelevantDriverHeadline(
+  title: string,
+  topic: string,
+  aliases?: string[] | undefined,
+): boolean {
+  const cleanTitle = stripPublisherSuffix(title);
+  if (!cleanTitle) return false;
+  if (BENCHMARK_TOPIC_PATTERN.test(topic) && INDEX_CHURN_NOISE_PATTERN.test(cleanTitle)) {
+    return false;
+  }
+  return (
+    computeContextualRelevance(cleanTitle, topic, aliases) >= 0.72 &&
+    computeSpamMultiplier(cleanTitle) >= 0.65
+  );
+}
+
 export function computeContextualRelevance(
   text: string,
   topic: string,
@@ -691,17 +711,17 @@ export function scoreNewsQuality(
   }
 
   const recencyMomentum = Math.min(
-    44,
-    (Math.log10(freshQualitySum * 2.5 + 1) / Math.log10(55)) * 44,
+    40,
+    (Math.log10(freshQualitySum * 1.9 + 1) / Math.log10(120)) * 40,
   );
   const sustainedQuality = Math.min(
-    34,
-    (Math.log10(weeklyQualitySum * 1.5 + 1) / Math.log10(80)) * 34,
+    32,
+    (Math.log10(weeklyQualitySum * 1.3 + 1) / Math.log10(170)) * 32,
   );
   const voiceBreadthBonus = Math.min(
     22,
-    (Math.log10(uniquePublisherSet.size + 1) / Math.log10(32)) * 16 +
-      Math.min(6, tier1PublisherSet.size * 1.5),
+    (Math.log10(uniquePublisherSet.size + 1) / Math.log10(38)) * 16 +
+      Math.min(6, tier1PublisherSet.size * 1.35),
   );
 
   return {
@@ -964,12 +984,18 @@ async function fetchNewsSignal(
         if (nowMs - item.publishedAtMs > sevenDaysMs || item.publishedAtMs > nowMs + 3600 * 1000) {
           return false;
         }
-        return (
-          computeContextualRelevance(item.title, topic) >= 0.45 &&
-          computeSpamMultiplier(item.title) >= 0.65
-        );
+        return isRelevantDriverHeadline(item.title, topic);
       })
-      .sort((a, b) => b.publishedAtMs - a.publishedAtMs)
+      .sort((a, b) => {
+        const scoreA =
+          computeContextualRelevance(stripPublisherSuffix(a.title), topic) *
+          getPublisherAuthority(a.sourceDomain);
+        const scoreB =
+          computeContextualRelevance(stripPublisherSuffix(b.title), topic) *
+          getPublisherAuthority(b.sourceDomain);
+        if (Math.abs(scoreB - scoreA) > 0.15) return scoreB - scoreA;
+        return b.publishedAtMs - a.publishedAtMs;
+      })
       .slice(0, 4)
       .map((item) => {
         const source = item.sourceName || item.sourceDomain || "News";
@@ -1295,10 +1321,10 @@ async function fetchSearchSignal(
     const liveIntentCount = uniqueSuggestions.filter((s) =>
       LIVE_INTENT_QUERY_PATTERN.test(s),
     ).length;
-    const breadthScore = Math.min(40, uniqueSuggestions.length * 4);
-    const liveIntentScore = Math.min(36, liveIntentCount * 7.2);
+    const breadthScore = Math.min(32, uniqueSuggestions.length * 3.2);
+    const liveIntentScore = Math.min(28, liveIntentCount * 5.6);
     return {
-      score: clampScore(10 + breadthScore + liveIntentScore),
+      score: clampScore(8 + breadthScore + liveIntentScore),
       trendingMatch: false,
     };
   } catch {

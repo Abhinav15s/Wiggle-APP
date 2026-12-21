@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   buildDisambiguatedQuery,
   computeContextualRelevance,
+  isRelevantDriverHeadline,
   computeSpamMultiplier,
   getPublisherAuthority,
   scoreNewsQuality,
@@ -512,5 +513,52 @@ describe("Hive v2 quality-over-quantity scoring methodology", () => {
     expect(enriched["t1"]?.shareArenaDelta7d).toBeLessThan(0);
     expect(enriched["t2"]?.shareArenaDelta7d).toBeGreaterThan(0);
     expect(enriched["t1"]?.shareArenaHistory?.length).toBe(8);
+  });
+
+  it("filters benchmark index-churn noise and prevents typical news from bunching above 85", () => {
+    expect(
+      isRelevantDriverHeadline(
+        "The Mosaic Company(NYSE: MOS) dropped from S&P 500 - MarketScreener",
+        "S&P 500",
+      ),
+    ).toBe(false);
+    expect(
+      isRelevantDriverHeadline(
+        "S&P 500 rises as Federal Reserve signals rate pause - Reuters",
+        "S&P 500",
+      ),
+    ).toBe(true);
+
+    const titles = [
+      "Nvidia unveils enterprise inference cluster architecture",
+      "Nvidia quarterly datacenter demand holds steady",
+      "Nvidia expands sovereign AI partnerships in Europe",
+      "Nvidia updates CUDA compiler tooling for developers",
+      "Nvidia suppliers ramp Blackwell packaging capacity",
+      "Nvidia robotics simulation platform adds physics engine",
+      "Nvidia automotive partners preview drive software",
+      "Nvidia cloud partners report GPU availability",
+      "Nvidia networking division ships Spectrum Ethernet switches",
+      "Nvidia research team publishes sparse attention paper",
+      "Nvidia workstation lineup targets CAD engineers",
+      "Nvidia gaming division releases driver optimizations",
+    ];
+    const outlets = [
+      "reuters.com",
+      "bloomberg.com",
+      "cnbc.com",
+      "techcrunch.com",
+      "wired.com",
+      "ft.com",
+    ];
+    const typicalItems: ParsedNewsItem[] = titles.map((title, i) => ({
+      title,
+      sourceDomain: outlets[i % outlets.length]!,
+      sourceName: outlets[i % outlets.length]!,
+      publishedAtMs: NOW - (i + 1) * 6 * HOUR,
+    }));
+    const result = scoreNewsQuality(typicalItems, "Nvidia", NOW);
+    expect(result.score).toBeGreaterThanOrEqual(45);
+    expect(result.score).toBeLessThan(82);
   });
 });
