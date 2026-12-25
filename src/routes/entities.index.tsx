@@ -43,7 +43,7 @@ export const Route = createFileRoute("/entities/")({
 const TYPES: readonly EntityType[] = ENTITY_TYPES;
 const chip = (on: boolean) =>
   cn(
-    "shrink-0 rounded-md border px-3 py-1.5 text-sm transition-colors",
+    "shrink-0 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
     on
       ? "border-primary bg-primary text-primary-foreground"
       : "bg-card text-muted-foreground hover:text-foreground",
@@ -88,11 +88,11 @@ function Directory() {
         title="Tracked Entities"
         intro="Every person, organisation, institution, asset, and topic in the live tracked universe, with its current Hive Score and 7-day coverage drivers."
       />
-      <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-          <div className="relative lg:w-80">
+      <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="relative lg:w-64">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
             <input
@@ -107,7 +107,7 @@ function Directory() {
               }}
               aria-label="Filter by name or role"
               placeholder="Filter by name or role"
-              className="h-10 w-full rounded-md border bg-card pl-9 pr-3 text-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
+              className="h-9 w-full rounded-md border bg-card pl-8 pr-3 text-xs outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
             />
           </div>
           <div className="flex gap-1.5 overflow-x-auto" aria-label="Arena">
@@ -154,49 +154,51 @@ function Directory() {
           </div>
         </div>
 
-        <p className="num mt-6 text-xs text-muted-foreground">
+        <p className="num mt-4 text-xs text-muted-foreground">
           {list.length} of {entities.length} entities · ranked by Hive score
         </p>
 
         {list.length === 0 ? (
-          <p className="mt-4 rounded-md border border-dashed p-10 text-center text-muted-foreground">
+          <p className="mt-3 rounded-md border border-dashed p-10 text-center text-muted-foreground">
             Nothing matches those filters. Try a different name or clear a filter.
           </p>
         ) : (
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {list.map((e) => (
               <li
                 key={e.slug}
-                className="relative flex flex-col rounded-md border bg-card p-5 transition-colors hover:border-foreground"
+                className="relative flex flex-col rounded-md border bg-card p-3.5 transition-colors hover:border-foreground"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <EntityAvatar entity={e} />
-                  <div className="relative z-10">
+                <div className="flex items-start gap-2.5">
+                  <EntityAvatar entity={e} size="md" />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate font-display text-xl leading-tight font-medium">
+                      <Link
+                        to="/entities/$slug"
+                        params={{ slug: e.slug }}
+                        className="after:absolute after:inset-0"
+                      >
+                        {e.name}
+                      </Link>
+                    </h2>
+                    <p className="truncate text-xs text-muted-foreground">{e.role}</p>
+                  </div>
+                  <div className="relative z-10 shrink-0">
                     <WatchButton slug={e.slug} name={e.name} compact />
                   </div>
                 </div>
-                <h2 className="mt-4 font-display text-2xl leading-tight">
-                  <Link
-                    to="/entities/$slug"
-                    params={{ slug: e.slug }}
-                    className="after:absolute after:inset-0"
-                  >
-                    {e.name}
-                  </Link>
-                </h2>
-                <p className="text-sm text-muted-foreground">{e.role}</p>
-                <div className="mt-3 flex items-center gap-3">
+                <div className="mt-2.5 flex items-center gap-2">
                   <ArenaTag arena={e.arena} />
                   <span className="eyebrow text-muted-foreground">{e.type}</span>
                 </div>
-                <div className="mt-5 flex items-end justify-between gap-4 border-t pt-4">
+                <div className="mt-3 flex items-end justify-between gap-3 border-t pt-2.5">
                   <div>
-                    <p className="eyebrow text-muted-foreground">Hive attention</p>
-                    <HiveScore value={e.hive} className="mt-1" />
+                    <p className="eyebrow text-[10px] text-muted-foreground">Hive</p>
+                    <HiveScore value={e.hive} className="mt-0.5 text-2xl" />
                   </div>
                   <div className="text-right">
-                    <Sparkline data={e.history} up={e.delta7d >= 0} className="ml-auto w-20" />
-                    <Delta value={e.delta7d} />
+                    <Sparkline data={e.history} up={e.delta7d >= 0} className="ml-auto h-6 w-16" />
+                    <Delta value={e.delta7d} className="text-xs" />
                   </div>
                 </div>
               </li>

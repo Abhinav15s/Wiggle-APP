@@ -45,6 +45,8 @@ type CacheEntry = { timestamp: number; profile: WikidataProfile | null };
 const profileCache = new Map<string, CacheEntry>();
 
 type ClaimSnak = {
+  rank?: "preferred" | "normal" | "deprecated";
+  qualifiers?: Record<string, unknown>;
   mainsnak?: {
     datavalue?: {
       type?: string;
@@ -52,6 +54,17 @@ type ClaimSnak = {
     };
   };
 };
+
+function rankClaims(list: ClaimSnak[] | undefined): ClaimSnak[] {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((item) => item?.rank !== "deprecated")
+    .sort((a, b) => {
+      const rankScore = (c: ClaimSnak) => (c.rank === "preferred" ? 0 : 1);
+      const endedScore = (c: ClaimSnak) => (c.qualifiers?.["P582"] ? 1 : 0);
+      return rankScore(a) - rankScore(b) || endedScore(a) - endedScore(b);
+    });
+}
 
 type WikidataEntityRaw = {
   id?: string;
@@ -95,8 +108,7 @@ function entityIdClaims(
   prop: string,
   limit = 3,
 ): string[] {
-  const list = claims?.[prop];
-  if (!Array.isArray(list)) return [];
+  const list = rankClaims(claims?.[prop]);
   const ids: string[] = [];
   for (const item of list) {
     const val = item?.mainsnak?.datavalue?.value as { id?: string } | undefined;
@@ -186,8 +198,8 @@ export async function fetchWikidataProfile(input: {
 
     const claims = entity.claims;
     const hqIds = entityIdClaims(claims, "P159", 1);
-    const countryIds = entityIdClaims(claims, "P17", 1);
-    const citizenshipIds = entityIdClaims(claims, "P27", 1);
+    const countryIds = entityIdClaims(claims, "P17", 3);
+    const citizenshipIds = entityIdClaims(claims, "P27", 2);
     const ceoIds = entityIdClaims(claims, "P169", 1);
     const founderIds = entityIdClaims(claims, "P112", 2);
     const parentIds = entityIdClaims(claims, "P749", 1);

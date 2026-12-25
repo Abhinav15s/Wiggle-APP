@@ -325,10 +325,12 @@ export function PageHeading({
 }) {
   return (
     <div className="border-b">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         <p className="eyebrow text-signal">{eyebrow}</p>
-        <h1 className="mt-2 font-display text-5xl leading-none sm:text-6xl">{title}</h1>
-        <p className="mt-4 max-w-2xl text-muted-foreground">{intro}</p>
+        <h1 className="mt-1.5 font-display text-4xl leading-none font-medium tracking-[-0.015em] sm:text-5xl">
+          {title}
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{intro}</p>
       </div>
     </div>
   );

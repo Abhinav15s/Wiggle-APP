@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 export function AuthModal() {
-  const { modalMode, openAuth, closeAuth } = useAuth();
+  const { modalMode, isMockAuth, openAuth, closeAuth, mockSignIn } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,6 +35,18 @@ export function AuthModal() {
     setBusy(true);
     setMessage(null);
     try {
+      if (isMockAuth) {
+        if (recovery) {
+          setMessage({
+            text: "Demo mode: password reset isn't needed — just log in with any password.",
+            tone: "info",
+          });
+        } else {
+          mockSignIn(email, modalMode === "signup" ? name : undefined);
+        }
+        return;
+      }
+
       if (recovery) {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
           redirectTo: `${window.location.origin}/reset-password`,
@@ -82,6 +94,10 @@ export function AuthModal() {
     setBusy(true);
     setMessage(null);
     try {
+      if (isMockAuth) {
+        mockSignIn("demo@wiggleroom.app", "Demo Reader");
+        return;
+      }
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo: window.location.origin },

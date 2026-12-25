@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { Bookmark, LogOut, User } from "lucide-react";
+import { Bookmark } from "lucide-react";
+import { AccountMenu } from "@/components/account-menu";
 import { EntitySearch } from "@/components/entity-search";
 import { useAuth } from "@/lib/auth";
 import { useWatchlist } from "@/lib/watchlist";
@@ -15,7 +16,7 @@ const NAV = [
 export function Wordmark() {
   return (
     <span className="flex items-center gap-2">
-      <svg viewBox="90 100 480 460" className="size-7 shrink-0" aria-hidden="true">
+      <svg viewBox="90 100 480 460" className="size-6 shrink-0" aria-hidden="true">
         <g transform="translate(330, 330) rotate(-12) translate(-330, -330)">
           <path
             d="M 130 195 C 205 125, 270 125, 330 195 C 390 265, 455 265, 530 195"
@@ -43,35 +44,41 @@ export function Wordmark() {
           />
         </g>
       </svg>
-      <span className="font-display text-[1.7rem] leading-none tracking-tight">Wiggle Room</span>
+      <span className="font-display text-[1.45rem] leading-none font-semibold tracking-[-0.02em]">
+        Wiggle Room
+      </span>
     </span>
   );
 }
 
 export function SiteHeader() {
   const { slugs } = useWatchlist();
-  const { user, loading, openAuth, signOut } = useAuth();
+  const { user, loading, openAuth } = useAuth();
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-2.5 sm:gap-6 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:gap-5 sm:px-6">
         <Link to="/" aria-label="Wiggle Room home" className="shrink-0">
           <Wordmark />
         </Link>
-        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main">
+        <span className="hidden h-5 w-px bg-border lg:inline-block" aria-hidden="true" />
+        <nav className="hidden h-full items-center gap-5 lg:flex" aria-label="Main">
           {NAV.map((item) => (
             <Link
               key={item.to}
               to={item.to}
               activeOptions={{ exact: item.exact }}
-              className="border-b-2 border-transparent px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-              activeProps={{ className: "border-b-2 border-signal text-foreground font-medium" }}
+              className="flex h-full items-center border-b text-sm font-medium transition-colors"
+              activeProps={{ className: "border-signal font-semibold text-foreground" }}
+              inactiveProps={{
+                className: "border-transparent text-foreground/75 hover:text-foreground",
+              }}
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-2.5">
           <div className="hidden sm:block">
             <EntitySearch compact enableShortcut />
           </div>
@@ -93,27 +100,13 @@ export function SiteHeader() {
 
           {!loading &&
             (user ? (
-              <div className="flex items-center gap-2">
-                <span className="hidden items-center gap-1.5 text-sm text-foreground sm:inline-flex">
-                  <User className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                  <span className="max-w-24 truncate">{user.name}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void signOut()}
-                  aria-label="Sign out"
-                  className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <LogOut className="size-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Sign out</span>
-                </button>
-              </div>
+              <AccountMenu />
             ) : (
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => openAuth("login")}
-                  className="cursor-pointer text-sm text-muted-foreground transition-colors hover:text-foreground"
+                  className="cursor-pointer rounded-md border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
                 >
                   Log in
                 </button>
@@ -135,8 +128,9 @@ export function SiteHeader() {
             key={item.to}
             to={item.to}
             activeOptions={{ exact: item.exact }}
-            className="shrink-0 border-b-2 border-transparent px-2.5 py-1.5 text-xs text-muted-foreground"
-            activeProps={{ className: "border-b-2 border-signal text-foreground font-medium" }}
+            className="shrink-0 border-b-2 px-2.5 py-1.5 text-xs font-medium transition-colors"
+            activeProps={{ className: "border-signal text-foreground" }}
+            inactiveProps={{ className: "border-transparent text-muted-foreground" }}
           >
             {item.label}
           </Link>

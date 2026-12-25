@@ -13,6 +13,7 @@ import { type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { NavProgress } from "@/components/nav-progress";
 import { AuthModal } from "@/components/auth-modal";
 import { AuthProvider } from "@/lib/auth";
 import { WatchlistProvider } from "@/lib/watchlist";
@@ -103,7 +104,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Crimson+Pro:ital,wght@0,500;0,600;1,500&family=Spline+Sans+Mono:wght@500&display=swap",
       },
     ],
   }),
@@ -135,6 +136,7 @@ function RootComponent() {
       <AuthProvider>
         <WiggleDataProvider>
           <WatchlistProvider>
+            <NavProgress />
             <div className="flex min-h-screen flex-col">
               <SiteHeader />
               <main className="flex-1">

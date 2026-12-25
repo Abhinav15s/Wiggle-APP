@@ -14,13 +14,33 @@ interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   modalMode: AuthMode | null;
+  isMockAuth: boolean;
   openAuth: (mode: AuthMode) => void;
   closeAuth: () => void;
+  mockSignIn: (email: string, name?: string) => void;
   signOut: () => Promise<void>;
 }
 
+// Flip to false when ready to switch back to real Supabase Auth.
+const USE_MOCK_AUTH = true;
+const MOCK_USER_KEY = "wr_mock_user_v1";
 const DISMISS_KEY = "wr_auth_prompt_dismissed_v1";
 const PROMPT_DELAY_MS = 4500;
+
+function readMockUser(): AuthUser | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(MOCK_USER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthUser;
+    if (parsed && typeof parsed.email === "string" && typeof parsed.name === "string") {
+      return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -43,6 +63,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [modalMode, setModalMode] = useState<AuthMode | null>(null);
 
   useEffect(() => {
+    if (USE_MOCK_AUTH) {
+      setUser(readMockUser());
+      setLoading(false);
+      return;
+    }
+
     let alive = true;
 
     void supabase.auth
@@ -100,13 +126,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const mockSignIn = useCallback((email: string, name?: string) => {
+    const cleanEmail = email.trim() || "demo@wiggleroom.app";
+    const cleanName = name?.trim() || cleanEmail.split("@")[0] || "Reader";
+    const nextUser: AuthUser = {
+      id: "mock-user-1",
+      email: cleanEmail,
+      name: cleanName,
+    };
+    try {
+      window.localStorage.setItem(MOCK_USER_KEY, JSON.stringify(nextUser));
+    } catch {
+      // ignore storage errors
+    }
+    setUser(nextUser);
+    setModalMode(null);
+  }, []);
+
   const signOut = useCallback(async () => {
+    if (USE_MOCK_AUTH) {
+      try {
+        window.localStorage.removeItem(MOCK_USER_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      setUser(null);
+      return;
+    }
     await supabase.auth.signOut();
     setUser(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, modalMode, openAuth, closeAuth, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        modalMode,
+        isMockAuth: USE_MOCK_AUTH,
+        openAuth,
+        closeAuth,
+        mockSignIn,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -12,7 +12,7 @@ export async function fetchEntityWikidata(
 
   if (typeof window !== "undefined" && window.sessionStorage) {
     try {
-      const raw = window.sessionStorage.getItem(`wr_wikidata_v1_${key}`);
+      const raw = window.sessionStorage.getItem(`wr_wikidata_v2_${key}`);
       if (raw) {
         const parsed = JSON.parse(raw) as WikidataProfile;
         memoryCache.set(key, parsed);
@@ -23,7 +23,7 @@ export async function fetchEntityWikidata(
     }
   }
 
-  const params = new URLSearchParams();
+  const params = new URLSearchParams({ v: "2" });
   if (entity.wikidataQid) params.set("qid", entity.wikidataQid);
   if (entity.slug) params.set("slug", entity.slug);
   const wiki = entity.wikipediaUrl || entity.wikipediaArticle;
@@ -39,7 +39,7 @@ export async function fetchEntityWikidata(
     memoryCache.set(key, profile);
     if (profile && typeof window !== "undefined" && window.sessionStorage) {
       try {
-        window.sessionStorage.setItem(`wr_wikidata_v1_${key}`, JSON.stringify(profile));
+        window.sessionStorage.setItem(`wr_wikidata_v2_${key}`, JSON.stringify(profile));
       } catch {
         // ignore quota errors
       }

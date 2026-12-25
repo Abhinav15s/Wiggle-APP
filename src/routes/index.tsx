@@ -17,6 +17,7 @@ import { radarImage } from "@/components/radar-images";
 import { useWatchlist } from "@/lib/watchlist";
 import { ChangeFeed } from "@/components/change-feed";
 import { EntitySearch } from "@/components/entity-search";
+import { LoadingBars } from "@/components/loading-bars";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -182,7 +183,7 @@ function WatchlistPanel() {
 
 function Discover() {
   const { arena } = Route.useSearch();
-  const { entities, events, loading, isLive, snapshotLabel, getEntity } = useWiggleData();
+  const { entities, events, loading, isLive, getEntity } = useWiggleData();
   const active = ARENAS.find((a) => a.toLowerCase() === String(arena || "").toLowerCase());
   const list = active ? entities.filter((e) => e.arena === active) : entities;
   const radar = list.slice(0, 3);
@@ -201,129 +202,114 @@ function Discover() {
     ...ARENAS.map((a) => ({ label: a, value: a })),
   ];
 
-  const topLead = list[0];
-  const topRiser = risers[0];
-  const topFaller = fallers[0];
-  const editionDate = new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
+  const companies = entities.filter((e) => e.type === "Organisation");
+  const deskLead = companies[0];
+  const deskRiser = [...companies]
+    .filter((e) => e.delta7d > 0 && e.slug !== deskLead?.slug)
+    .sort((a, b) => b.delta7d - a.delta7d)[0];
+  const deskFaller = [...companies]
+    .filter((e) => e.delta7d < 0 && e.slug !== deskLead?.slug && e.slug !== deskRiser?.slug)
+    .sort((a, b) => a.delta7d - b.delta7d)[0];
+
+  const deskDate = new Intl.DateTimeFormat("en-US", {
+    month: "short",
     day: "numeric",
-    month: "long",
-    year: "numeric",
   }).format(new Date());
+  const deskThird = deskFaller ?? companies[1];
+  const deskRows = [
+    deskLead
+      ? {
+          key: "lead",
+          eyebrow: `Most attention · ${deskLead.arena}`,
+          entity: deskLead,
+          metric: (
+            <span className="num text-sm font-semibold text-signal">Hive {deskLead.hive}</span>
+          ),
+        }
+      : null,
+    deskRiser
+      ? {
+          key: "riser",
+          eyebrow: "Fastest rise · 7d",
+          entity: deskRiser,
+          metric: <Delta value={deskRiser.delta7d} className="text-sm font-semibold" />,
+        }
+      : null,
+    deskThird
+      ? {
+          key: "third",
+          eyebrow: deskFaller ? "Cooling off · 7d" : "Runner-up",
+          entity: deskThird,
+          metric: deskFaller ? (
+            <Delta value={deskThird.delta7d} className="text-sm font-semibold" />
+          ) : (
+            <span className="num text-sm font-semibold text-signal">Hive {deskThird.hive}</span>
+          ),
+        }
+      : null,
+  ].filter((r): r is NonNullable<typeof r> => r !== null);
 
   return (
     <>
-      <section className="border-b bg-background">
+      <section className="bg-background">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 py-2.5 text-xs text-muted-foreground">
-            <span>{editionDate}</span>
-            <span className="num inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="inline-flex items-center gap-1.5 text-foreground">
-                <span
-                  className={cn(
-                    "size-1.5 rounded-full",
-                    isLive ? "bg-up" : loading ? "bg-signal" : "bg-muted-foreground",
-                  )}
-                />
-                {isLive ? "Live desk" : "Tracked desk"}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{entities.length} entities</span>
-              <span aria-hidden="true">·</span>
-              <span>{events.length} sources (7d)</span>
-              <span aria-hidden="true">·</span>
-              <span>{snapshotLabel}</span>
-            </span>
-          </div>
-
-          <div className="grid gap-8 py-8 sm:py-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end">
-            <div>
-              <p className="eyebrow text-signal">
+          <div className="grid gap-6 pt-5 pb-5 lg:grid-cols-12 lg:items-stretch">
+            <div className="flex flex-col justify-start gap-2.5 pt-1 lg:col-span-7 lg:pr-8">
+              <p className="eyebrow inline-flex items-center gap-2 font-medium text-signal">
+                <span className="size-1.5 rounded-full bg-signal" aria-hidden="true" />
                 {active ? `${active} Desk` : "Public Attention Index"}
               </p>
-              <h1 className="mt-2 max-w-2xl font-display text-4xl leading-[1.02] tracking-tight sm:text-6xl">
+              <h1 className="font-display text-4xl leading-[1.06] font-medium tracking-[-0.015em] text-balance sm:text-[3.25rem]">
                 What the internet is paying attention to.
               </h1>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                People, companies, and institutions scored 0–100 across newsrooms, YouTube,
-                Wikipedia readership, search, and technical discussion.
+              <p className="max-w-lg text-sm leading-relaxed text-pretty text-muted-foreground sm:text-[15px]">
+                A live index of the people, ideas and events shaping public attention across the
+                internet.
               </p>
-              <div className="mt-5 sm:hidden">
+              <div className="mt-1 sm:hidden">
                 <EntitySearch />
               </div>
             </div>
 
-            <div className="lg:border-l lg:pl-8">
-              <p className="eyebrow mb-2 text-muted-foreground">Today&apos;s desk</p>
-              <dl className="divide-y border-y text-sm">
-                {topLead && (
-                  <div className="flex items-center justify-between gap-3 py-2.5">
-                    <dt className="text-xs text-muted-foreground">Most attention</dt>
-                    <dd className="flex min-w-0 items-center gap-2.5">
-                      <Link
-                        to="/entities/$slug"
-                        params={{ slug: topLead.slug }}
-                        className="flex min-w-0 items-center gap-2 font-medium hover:underline hover:underline-offset-4"
-                      >
-                        <EntityAvatar entity={topLead} size="sm" />
-                        <span className="truncate">{topLead.name}</span>
-                      </Link>
-                      <span className="num text-xs font-semibold text-signal">
-                        Hive {topLead.hive}
+            <aside className="flex flex-col lg:col-span-5">
+              <div className="mb-1.5 flex items-baseline justify-between gap-3 px-5">
+                <span className="text-sm font-semibold text-foreground">Today&apos;s movers</span>
+                <span className="text-xs font-medium text-muted-foreground">
+                  {deskDate} · {isLive ? "Live" : loading ? "Syncing" : "Tracked"}
+                </span>
+              </div>
+              <dl className="flex flex-1 flex-col divide-y overflow-hidden rounded-md border border-foreground/15 bg-card px-5 text-sm shadow-[0_1px_3px_rgba(22,22,20,0.05)]">
+                {deskRows.map((row) => (
+                  <Link
+                    key={row.key}
+                    to="/entities/$slug"
+                    params={{ slug: row.entity.slug }}
+                    className="-mx-2 flex flex-1 items-center justify-between gap-4 rounded-sm px-2 py-2.5 transition-colors hover:bg-accent/50"
+                  >
+                    <dt className="min-w-0">
+                      <span className="eyebrow block font-medium text-muted-foreground">
+                        {row.eyebrow}
                       </span>
+                      <span className="mt-1 block truncate text-[13px] text-foreground">
+                        {(
+                          row.entity.drivers?.[0]?.title ||
+                          row.entity.why ||
+                          row.entity.role
+                        ).replace(/^[^:]{2,28}:\s+/, "")}
+                      </span>
+                    </dt>
+                    <dd className="flex shrink-0 items-center gap-2.5">
+                      <span className="font-semibold text-foreground">{row.entity.name}</span>
+                      {row.metric}
                     </dd>
-                  </div>
-                )}
-                {topRiser && (
-                  <div className="flex items-center justify-between gap-3 py-2.5">
-                    <dt className="text-xs text-muted-foreground">Fastest rise · 7d</dt>
-                    <dd className="flex min-w-0 items-center gap-2.5">
-                      <Link
-                        to="/entities/$slug"
-                        params={{ slug: topRiser.slug }}
-                        className="flex min-w-0 items-center gap-2 font-medium hover:underline hover:underline-offset-4"
-                      >
-                        <EntityAvatar entity={topRiser} size="sm" />
-                        <span className="truncate">{topRiser.name}</span>
-                      </Link>
-                      <Delta value={topRiser.delta7d} />
-                    </dd>
-                  </div>
-                )}
-                {(topFaller ?? list[1]) &&
-                  (() => {
-                    const row = topFaller ?? list[1]!;
-                    return (
-                      <div className="flex items-center justify-between gap-3 py-2.5">
-                        <dt className="text-xs text-muted-foreground">
-                          {topFaller ? "Cooling off · 7d" : "Runner-up"}
-                        </dt>
-                        <dd className="flex min-w-0 items-center gap-2.5">
-                          <Link
-                            to="/entities/$slug"
-                            params={{ slug: row.slug }}
-                            className="flex min-w-0 items-center gap-2 font-medium hover:underline hover:underline-offset-4"
-                          >
-                            <EntityAvatar entity={row} size="sm" />
-                            <span className="truncate">{row.name}</span>
-                          </Link>
-                          {topFaller ? (
-                            <Delta value={row.delta7d} />
-                          ) : (
-                            <span className="num text-xs font-semibold text-signal">
-                              Hive {row.hive}
-                            </span>
-                          )}
-                        </dd>
-                      </div>
-                    );
-                  })()}
+                  </Link>
+                ))}
               </dl>
-            </div>
+            </aside>
           </div>
 
           <div
-            className="-mb-px flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex gap-4 overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none] sm:gap-6 [&::-webkit-scrollbar]:hidden"
             role="tablist"
             aria-label="Arena"
           >
@@ -336,9 +322,9 @@ function Discover() {
                 aria-selected={active === t.value}
                 resetScroll={false}
                 className={cn(
-                  "shrink-0 border-b-2 px-3 py-2.5 text-sm transition-colors",
+                  "shrink-0 border-b-2 pb-2 text-sm font-medium transition-colors",
                   active === t.value
-                    ? "border-signal font-medium text-foreground"
+                    ? "border-signal text-foreground"
                     : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -349,8 +335,8 @@ function Discover() {
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
-        <div className="min-w-0 space-y-16">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 pt-7 sm:px-6 sm:pt-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="min-w-0 space-y-12">
           <section aria-labelledby="radar">
             <div className="flex items-end justify-between gap-4">
               <h2 id="radar" className="font-display text-4xl">
@@ -363,24 +349,25 @@ function Discover() {
                 All changes <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5 font-medium text-signal">
-                <span className="size-1.5 rounded-full bg-signal" />
-                Hive attention
-              </span>
-              Live traction across news, YouTube, Wikipedia, search, and discussion (0–100).
-              <Link to="/methodology" className="underline underline-offset-4">
-                How it works
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+              <span>Ranked by 7-day public attention.</span>
+              <span aria-hidden="true">·</span>
+              <Link
+                to="/methodology"
+                className="underline underline-offset-4 hover:text-foreground"
+              >
+                How we score →
               </Link>
             </p>
             {radar.length > 0 ? (
-              <ul className="mt-6 grid gap-4 md:grid-cols-3">
+              <ul className="mt-4 grid gap-4 md:grid-cols-3">
                 {radar.map((e, i) => (
                   <RadarCard key={e.slug} entity={e} position={i} />
                 ))}
               </ul>
             ) : (
-              <div className="mt-6 rounded-md border border-dashed bg-card p-8 text-center">
+              <div className="mt-6 flex flex-col items-center rounded-md border border-dashed bg-card p-8 text-center">
+                {loading && <LoadingBars className="mb-3 size-6" />}
                 <p className="text-sm text-muted-foreground">
                   {loading
                     ? "Loading live entities…"
@@ -493,9 +480,10 @@ function Discover() {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                {loading ? "Syncing live risers…" : "No risers recorded this week."}
-              </p>
+              <div className="flex flex-col items-center gap-2.5 py-4 text-center text-sm text-muted-foreground">
+                {loading && <LoadingBars className="size-5" />}
+                <p>{loading ? "Syncing live risers…" : "No risers recorded this week."}</p>
+              </div>
             )}
           </SidePanel>
           <SidePanel title="7-day fallers" note="Hive points">

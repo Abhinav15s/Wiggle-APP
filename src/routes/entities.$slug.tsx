@@ -15,6 +15,7 @@ import { useWiggleData } from "@/lib/wiggle-data";
 import { ArenaTag, Delta, EntityAvatar, WatchButton } from "@/components/entity-bits";
 import { SourceLogo } from "@/components/source-logo";
 import { AttentionChart } from "@/components/attention-chart";
+import { LoadingBars } from "@/components/loading-bars";
 import { ChangeFeed } from "@/components/change-feed";
 import { cn } from "@/lib/utils";
 
@@ -56,10 +57,10 @@ export const Route = createFileRoute("/entities/$slug")({
 
 function Stat({ label, children, note }: { label: string; children: ReactNode; note: string }) {
   return (
-    <div className="bg-card p-5">
+    <div className="bg-card px-4 py-3">
       <p className="eyebrow text-muted-foreground">{label}</p>
-      <p className="num mt-2 text-4xl">{children}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+      <p className="num mt-1 text-3xl leading-tight">{children}</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">{note}</p>
     </div>
   );
 }
@@ -126,6 +127,7 @@ function Profile() {
   if (!entity) {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
+        {loading && <LoadingBars className="mx-auto mb-5 size-9" />}
         <h1 className="font-display text-5xl">{loading ? "Loading entity…" : "No record found"}</h1>
         <p className="mt-3 text-muted-foreground">
           {loading
@@ -145,7 +147,7 @@ function Profile() {
   return (
     <article>
       <header className="border-b">
-        <div className="mx-auto max-w-7xl px-4 pb-6 pt-6 sm:px-6 sm:pb-8 sm:pt-10">
+        <div className="mx-auto max-w-7xl px-4 pb-4 pt-4 sm:px-6 sm:pb-5 sm:pt-5">
           <nav className="eyebrow text-muted-foreground" aria-label="Breadcrumb">
             <Link to="/entities" className="hover:text-foreground">
               Directory
@@ -155,11 +157,13 @@ function Profile() {
               {entity.arena}
             </Link>
           </nav>
-          <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-start">
+          <div className="mt-4 flex flex-col gap-5 md:flex-row md:items-start">
             <EntityAvatar entity={entity} size="lg" />
             <div className="min-w-0 flex-1">
-              <h1 className="font-display text-4xl leading-none sm:text-7xl">{entity.name}</h1>
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <h1 className="font-display text-4xl leading-none font-medium tracking-[-0.015em] sm:text-6xl">
+                {entity.name}
+              </h1>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span className="eyebrow text-muted-foreground">{entity.type}</span>
                 <ArenaTag arena={entity.arena} />
                 {entity.wikipediaUrl && (
@@ -193,8 +197,8 @@ function Profile() {
                   </a>
                 )}
               </div>
-              <p className="mt-1 text-lg">{entity.role}</p>
-              <p className="mt-3 max-w-2xl text-muted-foreground">{entity.description}</p>
+              <p className="mt-1.5 text-base font-semibold">{entity.role}</p>
+              <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">{entity.description}</p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
               <WatchButton slug={entity.slug} name={entity.name} />
@@ -237,13 +241,13 @@ function Profile() {
             </div>
           </div>
 
-          <div className="mt-8 grid gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-2 lg:grid-cols-4">
             <Stat
               label="Hive Score"
               note={`${hiveLevel(entity.hive)} · ${entity.delta7d >= 0 ? `+${entity.delta7d}` : entity.delta7d} pts · 7d`}
             >
               <span className="text-signal">{entity.hive}</span>
-              <span className="ml-1 text-lg text-muted-foreground">/ 100</span>
+              <span className="ml-1 text-base text-muted-foreground">/ 100</span>
             </Stat>
             <Stat
               label="Attention Share"
@@ -256,19 +260,32 @@ function Profile() {
               {entity.shareArenaPct != null ? `${entity.shareArenaPct.toFixed(1)}%` : "—"}
             </Stat>
             <Stat label="Hive pts · 7d" note="Absolute attention change (7d)">
-              <Delta value={entity.delta7d} className="text-4xl font-normal [&_svg]:size-7" />
+              <Delta value={entity.delta7d} className="text-3xl font-normal [&_svg]:size-5" />
             </Stat>
             <Stat label="Rank" note={`Of ${entities.length} tracked entities`}>
               #{entity.rank}
             </Stat>
           </div>
-          <p className="mt-3 rounded-md border-l-2 border-signal bg-card px-4 py-3 text-sm">
-            <span className="eyebrow mr-2 text-signal">Why it's moving</span>
-            {entity.why}
-          </p>
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 rounded-md border bg-card px-3.5 py-2.5 text-[13px]">
+            <p className="min-w-0">
+              <span className="eyebrow mr-2.5 text-signal">Why it&apos;s moving</span>
+              <span>{entity.why}</span>
+            </p>
+            {changes.length > 0 && (
+              <Link
+                to="/entities/$slug"
+                params={{ slug: entity.slug }}
+                search={{ tab: "changes" }}
+                resetScroll={false}
+                className="shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {changes.length} development{changes.length === 1 ? "" : "s"} ↓
+              </Link>
+            )}
+          </div>
         </div>
         <div
-          className="mx-auto -mb-px flex max-w-7xl gap-1 overflow-x-auto overflow-y-hidden px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6"
+          className="mx-auto -mb-px flex max-w-7xl gap-5 overflow-x-auto overflow-y-hidden px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6"
           role="tablist"
           aria-label="Profile sections"
         >
@@ -282,9 +299,9 @@ function Profile() {
               role="tab"
               aria-selected={tab === t.id}
               className={cn(
-                "shrink-0 border-b-2 px-3 py-3 text-sm transition-colors",
+                "shrink-0 border-b-2 py-2.5 text-sm font-medium transition-colors",
                 tab === t.id
-                  ? "border-signal font-medium text-foreground"
+                  ? "border-signal text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
@@ -297,30 +314,10 @@ function Profile() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-10">
+      <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6">
         {tab === "overview" && (
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <div className="space-y-10">
-              {wikiSummary && (
-                <section aria-labelledby="about-heading">
-                  <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 id="about-heading" className="font-display text-3xl">
-                      About
-                    </h2>
-                    <a
-                      href={wikiSummary.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="eyebrow inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
-                    >
-                      Wikipedia · CC BY-SA <ArrowUpRight className="size-3" aria-hidden="true" />
-                    </a>
-                  </div>
-                  <p className="rounded-md border bg-card p-5 text-sm leading-relaxed text-foreground/90">
-                    {wikiSummary.extract}
-                  </p>
-                </section>
-              )}
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="space-y-7">
               <section>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="font-display text-3xl">Attention history</h2>
@@ -381,18 +378,43 @@ function Profile() {
                       unitSuffix="/ 100"
                     />
                   ) : (
-                    <p className="py-12 text-center text-sm text-muted-foreground">
-                      {loading ? "Loading live history…" : "No daily history points recorded yet."}
-                    </p>
+                    <div className="flex flex-col items-center gap-3 py-12 text-center text-sm text-muted-foreground">
+                      {loading && <LoadingBars className="size-6" />}
+                      <p>
+                        {loading
+                          ? "Loading live history…"
+                          : "No daily history points recorded yet."}
+                      </p>
+                    </div>
                   )}
                 </div>
               </section>
+              {wikiSummary && (
+                <section aria-labelledby="about-heading">
+                  <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 id="about-heading" className="font-display text-3xl">
+                      About
+                    </h2>
+                    <a
+                      href={wikiSummary.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="eyebrow inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+                    >
+                      Wikipedia · CC BY-SA <ArrowUpRight className="size-3" aria-hidden="true" />
+                    </a>
+                  </div>
+                  <p className="rounded-md border bg-card p-5 text-sm leading-relaxed text-foreground/90">
+                    {wikiSummary.extract}
+                  </p>
+                </section>
+              )}
               <section>
                 <h2 className="mb-4 font-display text-3xl">Recent developments</h2>
                 <ChangeFeed items={changes.slice(0, 5)} showEntity={false} />
               </section>
             </div>
-            <aside className="space-y-10">
+            <aside className="space-y-7">
               <section>
                 <h2 className="font-display text-3xl">What drives the score</h2>
                 <p className="mb-4 text-sm text-muted-foreground">

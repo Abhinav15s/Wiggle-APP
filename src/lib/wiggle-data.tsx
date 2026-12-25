@@ -8,6 +8,10 @@ import {
   type ReactNode,
 } from "react";
 import { INITIAL_REAL_ENTITIES, type ChangeEvent, type Entity } from "@/data/wiggle";
+import { buildMockBootstrap } from "@/data/mock-data";
+
+// Flip to false when ready to switch back to live /api/public/bootstrap data.
+const USE_MOCK_DATA = true;
 
 interface LiveState {
   entities: Entity[];
@@ -65,14 +69,27 @@ function readCachedBootstrap(): BootstrapResponse | null {
 }
 
 export function WiggleDataProvider({ children }: { children: ReactNode }) {
-  const [entities, setEntities] = useState<Entity[]>(INITIAL_REAL_ENTITIES);
-  const [events, setEvents] = useState<ChangeEvent[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [isLive, setIsLive] = useState<boolean>(false);
-  const [snapshotAt, setSnapshotAt] = useState<string | null>(null);
+  const initialMock = useMemo(() => (USE_MOCK_DATA ? buildMockBootstrap() : null), []);
+  const [entities, setEntities] = useState<Entity[]>(
+    () => initialMock?.entities ?? INITIAL_REAL_ENTITIES,
+  );
+  const [events, setEvents] = useState<ChangeEvent[]>(() => initialMock?.events ?? []);
+  const [loading, setLoading] = useState<boolean>(() => !USE_MOCK_DATA);
+  const [isLive, setIsLive] = useState<boolean>(() => USE_MOCK_DATA);
+  const [snapshotAt, setSnapshotAt] = useState<string | null>(
+    () => initialMock?.snapshotAt ?? null,
+  );
   const [nonce, setNonce] = useState(0);
 
   const refresh = useCallback(() => {
+    if (USE_MOCK_DATA) {
+      const next = buildMockBootstrap();
+      setEntities(next.entities);
+      setEvents(next.events);
+      setSnapshotAt(next.snapshotAt);
+      setLoading(false);
+      return;
+    }
     try {
       sessionStorage.removeItem(BOOTSTRAP_STORAGE_KEY);
     } catch {
@@ -82,6 +99,7 @@ export function WiggleDataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (USE_MOCK_DATA) return;
     let alive = true;
     const force = nonce > 0;
 
