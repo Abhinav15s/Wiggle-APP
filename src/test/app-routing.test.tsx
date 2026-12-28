@@ -29,6 +29,14 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).toBe("/account");
   });
 
+  it("matches the active /pulse page", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    const matches = router.matchRoutes("/pulse");
+
+    expect(matches.at(-1)?.routeId).toBe("/pulse");
+  });
+
   it("matches a page for / instead of falling back to not found", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 

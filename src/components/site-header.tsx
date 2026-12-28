@@ -6,7 +6,8 @@ import { useAuth } from "@/lib/auth";
 import { useWatchlist } from "@/lib/watchlist";
 
 const NAV = [
-  { to: "/", label: "Index", exact: true },
+  { to: "/", label: "Home", exact: true },
+  { to: "/pulse", label: "Pulse", exact: false },
   { to: "/entities", label: "Directory", exact: false },
   { to: "/connections", label: "Connections", exact: false },
   { to: "/changes", label: "Developments", exact: false },

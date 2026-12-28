@@ -15,6 +15,7 @@ import { Route as ChangesRouteImport } from './routes/changes'
 import { Route as ConnectionsRouteImport } from './routes/connections'
 import { Route as MarketsRouteImport } from './routes/markets'
 import { Route as MethodologyRouteImport } from './routes/methodology'
+import { Route as PulseRouteImport } from './routes/pulse'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignalsRouteImport } from './routes/signals'
 import { Route as VaultRouteImport } from './routes/vault'
@@ -66,6 +67,11 @@ const MarketsRoute = MarketsRouteImport.update({
 const MethodologyRoute = MethodologyRouteImport.update({
   id: '/methodology',
   path: '/methodology',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PulseRoute = PulseRouteImport.update({
+  id: '/pulse',
+  path: '/pulse',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -189,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/connections': typeof ConnectionsRoute
   '/markets': typeof MarketsRoute
   '/methodology': typeof MethodologyRoute
+  '/pulse': typeof PulseRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signals': typeof SignalsRoute
   '/vault': typeof VaultRoute
@@ -219,6 +226,7 @@ export interface FileRoutesByTo {
   '/connections': typeof ConnectionsRoute
   '/markets': typeof MarketsRoute
   '/methodology': typeof MethodologyRoute
+  '/pulse': typeof PulseRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signals': typeof SignalsRoute
   '/vault': typeof VaultRoute
@@ -250,6 +258,7 @@ export interface FileRoutesById {
   '/connections': typeof ConnectionsRoute
   '/markets': typeof MarketsRoute
   '/methodology': typeof MethodologyRoute
+  '/pulse': typeof PulseRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signals': typeof SignalsRoute
   '/vault': typeof VaultRoute
@@ -282,6 +291,7 @@ export interface FileRouteTypes {
     | '/connections'
     | '/markets'
     | '/methodology'
+    | '/pulse'
     | '/reset-password'
     | '/signals'
     | '/vault'
@@ -312,6 +322,7 @@ export interface FileRouteTypes {
     | '/connections'
     | '/markets'
     | '/methodology'
+    | '/pulse'
     | '/reset-password'
     | '/signals'
     | '/vault'
@@ -342,6 +353,7 @@ export interface FileRouteTypes {
     | '/connections'
     | '/markets'
     | '/methodology'
+    | '/pulse'
     | '/reset-password'
     | '/signals'
     | '/vault'
@@ -373,6 +385,7 @@ export interface RootRouteChildren {
   ConnectionsRoute: typeof ConnectionsRoute
   MarketsRoute: typeof MarketsRoute
   MethodologyRoute: typeof MethodologyRoute
+  PulseRoute: typeof PulseRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignalsRoute: typeof SignalsRoute
   VaultRoute: typeof VaultRoute
@@ -439,6 +452,13 @@ declare module '@tanstack/react-router' {
       path: '/methodology'
       fullPath: '/methodology'
       preLoaderRoute: typeof MethodologyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pulse': {
+      id: '/pulse'
+      path: '/pulse'
+      fullPath: '/pulse'
+      preLoaderRoute: typeof PulseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -605,6 +625,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConnectionsRoute: ConnectionsRoute,
   MarketsRoute: MarketsRoute,
   MethodologyRoute: MethodologyRoute,
+  PulseRoute: PulseRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignalsRoute: SignalsRoute,
   VaultRoute: VaultRoute,

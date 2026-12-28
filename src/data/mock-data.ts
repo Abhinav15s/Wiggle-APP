@@ -35,28 +35,27 @@ const MOCK_SEEDS: MockSeed[] = [
     role: "President of the United States",
     description:
       "American politician and businessman serving as President of the United States, driving policy, trade, and legislative coverage.",
-    hive: 86,
-    delta7d: 7,
-    tags: ["US Politics", "White House", "Trade Policy", "Elections"],
+    hive: 88,
+    delta7d: 11,
+    tags: ["US Politics", "White House", "Trade Policy", "AI Chips"],
     wikidataQid: "Q22686",
     wikipediaArticle: "Donald Trump",
     wikipediaUrl: "https://en.wikipedia.org/wiki/Donald_Trump",
     drivers: [
       {
-        title:
-          "Reuters: White House signals new tariff framework ahead of Q1 congressional session",
+        title: "Reuters: Trump expected to sign bipartisan China AI chip export control bills",
         source: "Reuters",
         url: "https://www.reuters.com/",
         pillar: "news",
       },
       {
-        title: "NPR: What Congress can do about changes to higher education and federal grants",
+        title: "NPR: White House weighs national security waivers under new Chip Security Act",
         source: "NPR",
         url: "https://www.npr.org/",
         pillar: "news",
       },
       {
-        title: "Bloomberg: Markets price in updated fiscal agenda with Federal Reserve watching",
+        title: "Bloomberg: Markets price in trade corridor risks and Strait of Hormuz tensions",
         source: "Bloomberg",
         url: "https://www.bloomberg.com/",
         pillar: "news",
@@ -107,28 +106,27 @@ const MOCK_SEEDS: MockSeed[] = [
     role: "Semiconductors · AI Compute",
     description:
       "Semiconductor and accelerated computing company building GPUs, CUDA software, and AI data-center infrastructure.",
-    hive: 82,
-    delta7d: 12,
-    tags: ["Semiconductors", "AI Compute", "GPUs", "Data Centers"],
+    hive: 84,
+    delta7d: 14,
+    tags: ["Semiconductors", "AI Compute", "Export Controls", "Data Centers"],
     wikidataQid: "Q182477",
     wikipediaArticle: "Nvidia",
     wikipediaUrl: "https://en.wikipedia.org/wiki/Nvidia",
     drivers: [
       {
-        title:
-          "Financial Times: Hyperscalers boost next-year orders for NVIDIA rack-scale AI clusters",
+        title: "Financial Times: US Congress moves to tighten NVIDIA chip export rules to China",
         source: "Financial Times",
         url: "https://www.ft.com/",
         pillar: "news",
       },
       {
-        title: "Bloomberg: NVIDIA software ecosystem widens lead against custom cloud silicon",
+        title: "Bloomberg: Analysts assess revenue impact of proposed AI chip security checks",
         source: "Bloomberg",
         url: "https://www.bloomberg.com/",
         pillar: "news",
       },
       {
-        title: "TechCrunch: OpenAI and Anthropic expand training fleets on Blackwell systems",
+        title: "TechCrunch: OpenAI and Anthropic expand training fleets amid supply scrutiny",
         source: "TechCrunch",
         url: "https://techcrunch.com/",
         pillar: "discussion",
@@ -178,21 +176,21 @@ const MOCK_SEEDS: MockSeed[] = [
     role: "Digital Asset · Layer 1",
     description:
       "Decentralized peer-to-peer digital currency and settlement network secured by proof-of-work consensus.",
-    hive: 80,
-    delta7d: -4,
-    tags: ["Digital Assets", "Proof of Work", "ETFs", "Macro"],
+    hive: 82,
+    delta7d: -8,
+    tags: ["Digital Assets", "Proof of Work", "ETFs", "Quantum Security"],
     wikidataQid: "Q131723",
     wikipediaArticle: "Bitcoin",
     wikipediaUrl: "https://en.wikipedia.org/wiki/Bitcoin",
     drivers: [
       {
-        title: "Bloomberg: Spot Bitcoin ETF flows cool after record December rebalancing",
+        title: "Bloomberg: Over $30B in Bitcoin moves to safer wallets after quantum warning",
         source: "Bloomberg",
         url: "https://www.bloomberg.com/",
         pillar: "news",
       },
       {
-        title: "Reuters: Analysts weigh Bitcoin correlation with Gold and US Treasury yields",
+        title: "Reuters: Bitcoin stabilizes near $50k on cautious year-end spot ETF inflows",
         source: "Reuters",
         url: "https://www.reuters.com/",
         pillar: "news",
@@ -207,21 +205,21 @@ const MOCK_SEEDS: MockSeed[] = [
     role: "Frontier AI · Research Lab",
     description:
       "Artificial intelligence research and deployment company behind ChatGPT, reasoning models, and enterprise developer tools.",
-    hive: 79,
-    delta7d: 9,
-    tags: ["Frontier AI", "LLMs", "ChatGPT", "Enterprise AI"],
+    hive: 80,
+    delta7d: 10,
+    tags: ["Frontier AI", "Agents", "ChatGPT", "Cybersecurity"],
     wikidataQid: "Q116879282",
     wikipediaArticle: "OpenAI",
     wikipediaUrl: "https://en.wikipedia.org/wiki/OpenAI",
     drivers: [
       {
-        title: "The Verge: OpenAI previews faster reasoning tier for enterprise API customers",
+        title: "The Verge: OpenAI joins NSA and tech giants urging post-quantum encryption shift",
         source: "The Verge",
         url: "https://www.theverge.com/",
         pillar: "news",
       },
       {
-        title: "Financial Times: Sam Altman outlines compute buildout and safety evaluation plan",
+        title: "Financial Times: Microsoft blasts frontier AI labs over agent security risks",
         source: "Financial Times",
         url: "https://www.ft.com/",
         pillar: "news",
@@ -379,21 +377,21 @@ const MOCK_SEEDS: MockSeed[] = [
     role: "Frontier AI · Claude",
     description:
       "AI safety and research company building the Claude family of models for coding, analysis, and enterprise workflows.",
-    hive: 72,
-    delta7d: 6,
+    hive: 85,
+    delta7d: 19,
     tags: ["Frontier AI", "Claude", "AI Safety", "Developer Tools"],
     wikidataQid: "Q116758847",
     wikipediaArticle: "Anthropic",
     wikipediaUrl: "https://en.wikipedia.org/wiki/Anthropic",
     drivers: [
       {
-        title: "TechCrunch: Anthropic expands agentic coding integrations for enterprise teams",
+        title: "TechCrunch: Anthropic ships Claude Opus 5.6 and Sonnet 5.6 with stronger coding",
         source: "TechCrunch",
         url: "https://techcrunch.com/",
         pillar: "news",
       },
       {
-        title: "The Verge: Developers compare Claude and ChatGPT reasoning workflows on GitHub",
+        title: "The Verge: Sonnet 5.6 becomes default model for free-tier users worldwide",
         source: "The Verge",
         url: "https://www.theverge.com/",
         pillar: "discussion",
@@ -408,22 +406,21 @@ const MOCK_SEEDS: MockSeed[] = [
     role: "US Federal Legislature",
     description:
       "Bicameral legislative branch of the United States federal government comprising the Senate and House of Representatives.",
-    hive: 71,
-    delta7d: 4,
-    tags: ["US Politics", "Legislation", "Budget", "Senate"],
+    hive: 78,
+    delta7d: 11,
+    tags: ["US Politics", "Legislation", "Export Controls", "Senate"],
     wikidataQid: "Q11268",
     wikipediaArticle: "United States Congress",
     wikipediaUrl: "https://en.wikipedia.org/wiki/United_States_Congress",
     drivers: [
       {
-        title: "AP News: Lawmakers negotiate spending priorities ahead of January committee votes",
+        title: "AP News: Congress passes bipartisan AI chip export bills, sends to White House",
         source: "AP News",
         url: "https://apnews.com/",
         pillar: "news",
       },
       {
-        title:
-          "Reuters: Bipartisan panel weighs new AI disclosure framework for federal contractors",
+        title: "Reuters: Lawmakers debate AI sovereignty and cloud security compliance for 2027",
         source: "Reuters",
         url: "https://www.reuters.com/",
         pillar: "news",
@@ -467,20 +464,20 @@ const MOCK_SEEDS: MockSeed[] = [
     role: "AI Search · Answer Engine",
     description:
       "Conversational AI search platform combining real-time web retrieval with cited synthesis answers.",
-    hive: 68,
-    delta7d: -5,
-    tags: ["AI Search", "Frontier AI", "Consumer Tech"],
+    hive: 67,
+    delta7d: -6,
+    tags: ["AI Search", "Frontier AI", "Web Traffic"],
     wikipediaArticle: "Perplexity AI",
     wikipediaUrl: "https://en.wikipedia.org/wiki/Perplexity_AI",
     drivers: [
       {
-        title: "TechCrunch: AI search traffic cools slightly after busy December product cycle",
+        title: "TechCrunch: Publishers push back as AI search sends fewer clicks to open web",
         source: "TechCrunch",
         url: "https://techcrunch.com/",
         pillar: "news",
       },
       {
-        title: "The Verge: Publishers negotiate licensing terms with answer-engine providers",
+        title: "The Verge: Commerce assistants reshape retail discovery ahead of 2027",
         source: "The Verge",
         url: "https://www.theverge.com/",
         pillar: "news",

@@ -37,7 +37,15 @@ export function SiteFooter() {
                   to="/"
                   className="hover:text-foreground hover:underline hover:underline-offset-4"
                 >
-                  Discover
+                  Home
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/pulse"
+                  className="hover:text-foreground hover:underline hover:underline-offset-4"
+                >
+                  Pulse
                 </Link>
               </li>
               <li>
