@@ -36,7 +36,7 @@ const MOCK_SEEDS: MockSeed[] = [
     description:
       "American politician and businessman serving as President of the United States, driving policy, trade, and legislative coverage.",
     hive: 88,
-    delta7d: 11,
+    delta7d: 4,
     tags: ["US Politics", "White House", "Trade Policy", "AI Chips"],
     wikidataQid: "Q22686",
     wikipediaArticle: "Donald Trump",
@@ -71,7 +71,7 @@ const MOCK_SEEDS: MockSeed[] = [
     description:
       "Aerospace manufacturer and launch provider operating Falcon, Starship, and the global Starlink satellite constellation.",
     hive: 84,
-    delta7d: 18,
+    delta7d: 9,
     tags: ["Aerospace", "Starship", "Starlink", "Satellites"],
     wikidataQid: "Q193701",
     wikipediaArticle: "SpaceX",
@@ -107,7 +107,7 @@ const MOCK_SEEDS: MockSeed[] = [
     description:
       "Semiconductor and accelerated computing company building GPUs, CUDA software, and AI data-center infrastructure.",
     hive: 84,
-    delta7d: 14,
+    delta7d: -3,
     tags: ["Semiconductors", "AI Compute", "Export Controls", "Data Centers"],
     wikidataQid: "Q182477",
     wikipediaArticle: "Nvidia",

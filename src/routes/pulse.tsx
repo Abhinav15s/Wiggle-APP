@@ -109,11 +109,15 @@ function FeaturedPulseChart({
   up,
   range,
   onRangeChange,
+  fullScale,
+  onScaleToggle,
 }: {
   data: number[];
   up: boolean;
   range: RangeKey;
   onRangeChange: (next: RangeKey) => void;
+  fullScale: boolean;
+  onScaleToggle: () => void;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const points = useMemo(() => buildDailySeries(data, range), [data, range]);
@@ -188,6 +192,13 @@ function FeaturedPulseChart({
       crosshairMarkerRadius: 4,
       crosshairMarkerBorderColor: "#ffffff",
       crosshairMarkerBackgroundColor: stroke,
+      ...(fullScale
+        ? {
+            autoscaleInfoProvider: () => ({
+              priceRange: { minValue: 0, maxValue: 100 },
+            }),
+          }
+        : {}),
     });
 
     series.setData(points);
@@ -222,42 +233,59 @@ function FeaturedPulseChart({
       ro.disconnect();
       chart.remove();
     };
-  }, [points, up]);
+  }, [points, up, fullScale]);
 
   const activeValue = hovered?.value ?? latestPoint?.value ?? 0;
   const activeDate = hovered ? formatShortDate(hovered.time) : "Current";
 
   return (
     <div className="flex h-full flex-col justify-between">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-baseline gap-2">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="eyebrow text-muted-foreground">Hive history</span>
           <span className={cn("num text-sm font-semibold", up ? "text-up" : "text-signal")}>
             {Math.round(activeValue)} / 100
           </span>
           <span className="eyebrow text-muted-foreground">· {activeDate}</span>
+          {!fullScale && (
+            <span className="eyebrow text-[10px] text-muted-foreground/80">· axis truncated</span>
+          )}
         </div>
-        <div
-          className="inline-flex rounded-sm border bg-background p-0.5 text-xs"
-          role="group"
-          aria-label="Chart timeframe"
-        >
-          {(["7D", "30D"] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => onRangeChange(key)}
-              aria-pressed={range === key}
-              className={cn(
-                "num cursor-pointer rounded-xs px-2.5 py-0.5 text-[11px] font-medium transition-colors",
-                range === key
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {key}
-            </button>
-          ))}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onScaleToggle}
+            className={cn(
+              "num cursor-pointer rounded-sm border px-2 py-0.5 text-[10px] font-medium transition-colors",
+              fullScale
+                ? "border-foreground bg-primary text-primary-foreground"
+                : "bg-background text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {fullScale ? "0–100" : "Full scale"}
+          </button>
+          <div
+            className="inline-flex rounded-sm border bg-background p-0.5 text-xs"
+            role="group"
+            aria-label="Chart timeframe"
+          >
+            {(["7D", "30D"] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => onRangeChange(key)}
+                aria-pressed={range === key}
+                className={cn(
+                  "num cursor-pointer rounded-xs px-2 py-0.5 text-[10px] font-medium transition-colors",
+                  range === key
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {key}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
       <div ref={containerRef} className="w-full" />
@@ -391,6 +419,22 @@ function PulsePage() {
   const search = Route.useSearch();
   const { entities, loading } = useWiggleData();
   const [range, setRange] = useState<RangeKey>("30D");
+  const [fullScale, setFullScale] = useState(false);
+
+  const arenaIndices = useMemo(() => {
+    return ARENAS.map((arena) => {
+      const members = entities.filter((e) => e.arena === arena);
+      const count = members.length;
+      const avgHive = count > 0 ? members.reduce((sum, e) => sum + e.hive, 0) / count : 0;
+      const avgDelta = count > 0 ? members.reduce((sum, e) => sum + e.delta7d, 0) / count : 0;
+      return {
+        arena,
+        count,
+        avgHive: Math.round(avgHive * 10) / 10,
+        avgDelta: Math.round(avgDelta * 10) / 10,
+      };
+    });
+  }, [entities]);
 
   const activeArena = ARENAS.find(
     (a) => a.toLowerCase() === String(search.arena || "").toLowerCase(),
@@ -447,9 +491,67 @@ function PulsePage() {
           </p>
         </div>
         <span className="eyebrow hidden text-muted-foreground md:inline">
-          {list.length} tracked indices
+          {list.length} tracked {list.length === 1 ? "entity" : "entities"}
         </span>
       </div>
+
+      {/* Arena Index Headline Strip (real index numbers per arena) */}
+      <section aria-label="Arena indices" className="mt-3">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <span className="eyebrow text-[10px] text-muted-foreground">
+            Arena indices · average Hive Score (7d change)
+          </span>
+          {activeArena && (
+            <Link
+              to="/pulse"
+              search={{}}
+              resetScroll={false}
+              className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+            >
+              Show all arenas
+            </Link>
+          )}
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+          {arenaIndices.map((idx) => {
+            const isSelected = activeArena === idx.arena;
+            const rising = idx.avgDelta >= 0;
+            return (
+              <Link
+                key={idx.arena}
+                to="/pulse"
+                search={buildPulseSearch(isSelected ? undefined : idx.arena, undefined)}
+                resetScroll={false}
+                className={cn(
+                  "flex items-center justify-between gap-2 rounded-md border bg-card px-3 py-2 transition-colors",
+                  isSelected ? "border-signal ring-1 ring-signal/30" : "hover:border-foreground/60",
+                )}
+              >
+                <div className="min-w-0">
+                  <span className="eyebrow block truncate text-[10px] text-muted-foreground">
+                    {idx.arena} Index
+                  </span>
+                  <span className="num mt-0.5 block text-lg leading-tight font-semibold text-foreground">
+                    {idx.avgHive.toFixed(1)}
+                  </span>
+                </div>
+                <div className="shrink-0 text-right">
+                  <span
+                    className={cn(
+                      "num block text-xs font-semibold",
+                      rising ? "text-up" : "text-down",
+                    )}
+                  >
+                    {rising ? "▲" : "▼"}{" "}
+                    {rising ? `+${idx.avgDelta.toFixed(1)}` : idx.avgDelta.toFixed(1)}
+                  </span>
+                  <span className="num text-[10px] text-muted-foreground">{idx.count} ent.</span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Editorial underline arena tabs matching Home & Entity Profile */}
       <div
@@ -538,14 +640,14 @@ function PulsePage() {
             </dl>
           </div>
 
-          <div className="flex items-center justify-between gap-3 pt-0.5">
-            <p className="min-w-0 truncate text-xs text-muted-foreground">{cleanWhy}</p>
+          <div className="border-t pt-2.5">
+            <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{cleanWhy}</p>
             <Link
               to="/entities/$slug"
               params={{ slug: featured.slug }}
-              className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium underline underline-offset-4 transition-colors hover:text-signal"
+              className="mt-1.5 inline-flex shrink-0 items-center gap-0.5 text-xs font-medium underline underline-offset-4 transition-colors hover:text-signal"
             >
-              Profile <ArrowUpRight className="size-3" aria-hidden="true" />
+              Open profile <ArrowUpRight className="size-3" aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -556,6 +658,8 @@ function PulsePage() {
             up={up}
             range={range}
             onRangeChange={setRange}
+            fullScale={fullScale}
+            onScaleToggle={() => setFullScale((v) => !v)}
           />
         </div>
       </section>
